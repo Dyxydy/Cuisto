@@ -1,0 +1,20 @@
+<svg width="1200" height="800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f97316;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#ea580c;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#9a3412;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg4)"/>
+  <text x="600" y="400" font-family="Georgia, serif" font-size="48" font-weight="bold" fill="white" text-anchor="middle" opacity="0.3">Partage</text>
+  <g fill="white" fill-opacity="0.15">
+    <circle cx="400" cy="350" r="60"/>
+    <circle cx="600" cy="300" r="80"/>
+    <circle cx="800" cy="350" r="60"/>
+    <circle cx="600" cy="450" r="50"/>
+  </g>
+  <g stroke="white" stroke-width="3" stroke-opacity="0.2" fill="none">
+    <path d="M400 350 L550 300 M600 300 L750 350 M550 300 L600 400 M600 300 L600 400 M650 350 L600 400 M600 400 L600 450"/>
+  </g>
+</svg>
