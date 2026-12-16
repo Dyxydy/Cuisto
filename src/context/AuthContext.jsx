@@ -99,6 +99,29 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateProfile = async (fullName) => {
+    const name = fullName.trim();
+    if (!name) throw new Error('Le nom ne peut pas être vide.');
+
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabase.auth.updateUser({ data: { full_name: name } });
+      if (error) throw error;
+      setUser(data.user);
+      return data.user;
+    }
+
+    if (!user) throw new Error('Connectez-vous pour modifier votre compte.');
+    const updatedUser = { ...user, user_metadata: { ...user.user_metadata, full_name: name } };
+    const updatedUsers = mockUsers.map((entry) => entry.id === user.id
+      ? { ...entry, user_metadata: updatedUser.user_metadata }
+      : entry);
+    setMockUsers(updatedUsers);
+    setUser(updatedUser);
+    localStorage.setItem('cuisto_mock_users', JSON.stringify(updatedUsers));
+    localStorage.setItem('cuisto_current_user', JSON.stringify(updatedUser));
+    return updatedUser;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -107,6 +130,7 @@ export const AuthProvider = ({ children }) => {
         signUp,
         signIn,
         signOut,
+        updateProfile,
         isSupabaseConfigured,
       }}
     >

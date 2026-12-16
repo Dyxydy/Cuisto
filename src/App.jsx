@@ -14,18 +14,16 @@ function App() {
       <section className="hero-section flex-grow-1 d-flex align-items-center justify-content-center py-5 px-3 px-md-5">
         <div className="container-fluid container-lg">
           <div className="row g-0 align-items-center flex-lg-row-reverse">
-
             <ImageCarousel />
-
             <div className="col-lg-6 order-lg-2 px-0 px-lg-5 py-4 py-lg-0">
               <div className="hero-content w-100 mx-auto mx-lg-0">
-                <header className="mb-5">
+                <header className="hero-header-block mb-5">
                   <div className="hero-header d-flex align-items-center justify-content-between gap-3">
                     <Logo />
                     <div className="hero-header-actions">
                       <ThemeToggle />
                       <span className="version-badge d-inline-flex align-items-center gap-2 px-3 py-1 rounded-full">
-                        <span className="version-dot" aria-hidden="true"></span>
+                        <span className="version-dot" aria-hidden="true" />
                         V0.1 lancée
                       </span>
                     </div>
@@ -43,18 +41,9 @@ function App() {
                 <AuthButtons />
 
                 <div className="hero-features mt-5 pt-4 d-flex flex-wrap gap-4">
-                  <div className="d-flex align-items-center gap-2 hero-feature">
-                    <span className="hero-feature-dot" aria-hidden="true"></span>
-                    <span>Recettes illimitées</span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2 hero-feature">
-                    <span className="hero-feature-dot" aria-hidden="true"></span>
-                    <span>Menus hebdomadaires</span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2 hero-feature">
-                    <span className="hero-feature-dot" aria-hidden="true"></span>
-                    <span>Liste de courses auto</span>
-                  </div>
+                  <div className="d-flex align-items-center gap-2 hero-feature"><span className="hero-feature-dot" aria-hidden="true" /><span>Recettes illimitées</span></div>
+                  <div className="d-flex align-items-center gap-2 hero-feature"><span className="hero-feature-dot" aria-hidden="true" /><span>Menus hebdomadaires</span></div>
+                  <div className="d-flex align-items-center gap-2 hero-feature"><span className="hero-feature-dot" aria-hidden="true" /><span>Liste de courses auto</span></div>
                 </div>
               </div>
             </div>
@@ -62,7 +51,6 @@ function App() {
         </div>
       </section>
 
-      {/* Floating Action Button to toggle footer */}
       <button
         className="footer-fab"
         onClick={() => setFooterOpen(!footerOpen)}

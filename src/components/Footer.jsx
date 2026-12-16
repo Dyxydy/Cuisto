@@ -1,19 +1,14 @@
-import { useState, useEffect } from 'react';
-import { ChevronUp, ChevronDown } from 'lucide-react';
 import Logo from './Logo';
 
-export default function Footer({ isOpen = false, onToggle }) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // Don't render anything if not mounted (for SSR safety) and footer is closed
-  if (!isMounted && !isOpen) return null;
-
+export default function Footer({ isOpen = false }) {
   return (
-    <footer className={`footer-pro ${isOpen ? 'footer-open' : 'footer-closed'}`} role="contentinfo" style={{ display: isOpen || isMounted ? 'block' : 'none' }}>
+    <footer
+      className={`footer-pro ${isOpen ? 'footer-open' : 'footer-closed'}`}
+      role="contentinfo"
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      style={{ display: 'block' }}
+    >
       <div className="container">
         {/* Main Footer Content */}
         <div className="footer-main">
@@ -30,7 +25,6 @@ export default function Footer({ isOpen = false, onToggle }) {
                   <span className="footer-badge-dot" aria-hidden="true"></span>
                   <span className="text-xs">Fait avec passion pour les gourmets</span>
                 </div>
-              </div>
               </div>
             </div>
 
@@ -116,6 +110,7 @@ export default function Footer({ isOpen = false, onToggle }) {
             </p>
           </div>
         </div>
+      </div>
     </footer>
   );
 }

@@ -1,783 +1,310 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { Eye, EyeOff, AlertCircle, CheckCircle, Loader2, Mail, User as UserIcon, Lock, ChefHat, Shield, Zap, UserCheck, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ChefHat,
+  CheckCircle,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
 
-const AuthPage = () => {
+const authImages = [
+  'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=1600&q=85',
+  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1600&q=85',
+  'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=1600&q=85',
+];
+
+function AuthField({ id, label, icon: Icon, error, children, ...inputProps }) {
+  return (
+    <div className="auth-field">
+      <label className="auth-field-label" htmlFor={id}>{label}</label>
+      <div className="auth-field-wrapper">
+        {Icon && <Icon className="auth-field-icon" size={19} aria-hidden="true" />}
+        {children || (
+          <input
+            id={id}
+            className="auth-field-input"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+            {...inputProps}
+          />
+        )}
+      </div>
+      {error && <p className="auth-field-error" id={`${id}-error`} role="alert"><AlertCircle size={14} />{error}</p>}
+    </div>
+  );
+}
+
+export default function AuthPage() {
   const { user, signUp, signIn } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [mode, setMode] = useState('signin');
+  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+  const [mode, setMode] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [isAnimating, setIsAnimating] = useState(false);
-  const [prevMode, setPrevMode] = useState('signin');
   const [fieldErrors, setFieldErrors] = useState({});
-  const [touchedFields, setTouchedFields] = useState({});
-  const [passwordStrength, setPasswordStrength] = useState(0);
-  const [submitError, setSubmitError] = useState(false);
-  const prefersReducedMotion = useRef(false);
-
-  useEffect(() => {
-    prefersReducedMotion.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }, []);
-
-  // Initialize mode from URL
-  useEffect(() => {
-    const urlMode = searchParams.get('mode');
-    if (urlMode === 'signup' || urlMode === 'signin') {
-      setMode(urlMode);
-      setPrevMode(urlMode);
-    }
-  }, [searchParams]);
-
-  // Update URL when mode changes
-  useEffect(() => {
-    if (mode !== prevMode) {
-      setIsAnimating(true);
-      setSearchParams({ mode });
-      if (!prefersReducedMotion.current) {
-        setTimeout(() => setIsAnimating(false), 400);
-      } else {
-        setIsAnimating(false);
-      }
-      setPrevMode(mode);
-    }
-  }, [mode, setSearchParams]);
-
-  // Clear submit error animation
-  useEffect(() => {
-    if (submitError) {
-      const timer = setTimeout(() => setSubmitError(false), 500);
-      return () => clearTimeout(timer);
-    }
-  }, [submitError]);
-
-  // Password strength calculation
-  const calculatePasswordStrength = useCallback((password) => {
-    let strength = 0;
-    if (password.length >= 8) strength += 1;
-    if (password.length >= 12) strength += 1;
-    if (/[A-Z]/.test(password)) strength += 1;
-    if (/[a-z]/.test(password)) strength += 1;
-    if (/[0-9]/.test(password)) strength += 1;
-    if (/[^A-Za-z0-9]/.test(password)) strength += 1;
-    return Math.min(strength, 4);
-  }, []);
-
-  const handlePasswordChange = (e) => {
-    const value = e.target.value;
-    setPasswordStrength(calculatePasswordStrength(value));
-  };
-
-  // Field validation
-  const validateField = useCallback((name, value) => {
-    switch (name) {
-      case 'full_name':
-        if (!value?.trim()) return 'Le nom complet est requis.';
-        if (value.trim().length < 2) return 'Le nom doit contenir au moins 2 caractères.';
-        return '';
-      case 'email':
-        if (!value?.trim()) return 'L\'email est requis.';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Format d\'email invalide.';
-        return '';
-      case 'password':
-        if (!value) return 'Le mot de passe est requis.';
-        if (value.length < 8) return 'Minimum 8 caractères.';
-        return '';
-      case 'confirm_password': {
-        const pwd = document.getElementById('password')?.value || '';
-        if (!value) return 'Veuillez confirmer le mot de passe.';
-        if (value !== pwd) return 'Les mots de passe ne correspondent pas.';
-        return '';
-      }
-      case 'username':
-        if (!value?.trim()) return 'Nom d\'utilisateur ou email requis.';
-        return '';
-      case 'gender':
-        if (!value) return 'Veuillez sélectionner un genre.';
-        return '';
-      default:
-        return '';
-    }
-  }, []);
-
-  const handleBlur = (e) => {
-    const { name, value } = e.target;
-    setTouchedFields(prev => ({ ...prev, [name]: true }));
-    const error = validateField(name, value);
-    setFieldErrors(prev => ({ ...prev, [name]: error }));
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    if (name === 'password') {
-      handlePasswordChange(e);
-      if (fieldErrors.confirm_password) {
-        setFieldErrors(prev => ({ ...prev, confirm_password: '' }));
-      }
-    }
-    if (name === 'confirm_password' && fieldErrors.confirm_password) {
-      setFieldErrors(prev => ({ ...prev, confirm_password: '' }));
-    }
-    if (fieldErrors[name]) {
-      setFieldErrors(prev => ({ ...prev, [name]: '' }));
-    }
-  };
-
-  const handleSignup = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-    setSubmitError(false);
-
-    const formData = new FormData(e.target);
-    const fullName = formData.get('full_name');
-    const email = formData.get('email');
-    const password = formData.get('password');
-    const confirmPassword = formData.get('confirm_password');
-    const gender = formData.get('gender');
-    const terms = formData.get('terms');
-
-    // Validate all fields
-    const errors = {};
-    errors.full_name = validateField('full_name', fullName);
-    errors.email = validateField('email', email);
-    errors.password = validateField('password', password);
-    if (password !== confirmPassword) errors.confirm_password = 'Les mots de passe ne correspondent pas.';
-    if (!gender) errors.gender = 'Veuillez sélectionner un genre.';
-    if (!terms) errors.terms = 'Vous devez accepter les conditions.';
-
-    const hasErrors = Object.values(errors).some(err => err);
-    if (hasErrors) {
-      setFieldErrors(errors);
-      setTouchedFields({ full_name: true, email: true, password: true, confirm_password: true, gender: true, terms: true });
-      setError('Veuillez corriger les erreurs ci-dessus.');
-      setSubmitError(true);
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      await signUp(email.trim(), password, fullName.trim());
-      setSuccess('Compte créé avec succès ! Redirection...');
-      setTimeout(() => {
-        navigate('/');
-      }, 1500);
-    } catch (err) {
-      setError(err.message || 'Une erreur est survenue lors de l\'inscription.');
-      setSubmitError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSignin = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccess('');
-    setSubmitError(false);
-
-    const formData = new FormData(e.target);
-    const username = formData.get('username');
-    const password = formData.get('password');
-
-    const errors = {};
-    errors.username = validateField('username', username);
-    errors.password = validateField('password', password);
-
-    const hasErrors = Object.values(errors).some(err => err);
-    if (hasErrors) {
-      setFieldErrors(errors);
-      setTouchedFields({ username: true, password: true });
-      setError('Veuillez corriger les erreurs ci-dessus.');
-      setSubmitError(true);
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const email = username.trim();
-      await signIn(email, password);
-      setSuccess('Connexion réussie ! Redirection...');
-      setTimeout(() => {
-        navigate('/');
-      }, 1500);
-    } catch (err) {
-      setError(err.message || 'Une erreur est survenue lors de la connexion.');
-      setSubmitError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleMode = (newMode) => {
-    if (newMode === mode) return;
-    // Reset form states when switching
-    setFieldErrors({});
-    setTouchedFields({});
-    setPasswordStrength(0);
-    setError('');
-    setSuccess('');
-    setSubmitError(false);
-    setMode(newMode);
-  };
-
-  const getStrengthColor = (strength) => {
-    if (strength <= 1) return 'strength-weak';
-    if (strength === 2) return 'strength-mid';
-    if (strength === 3) return 'strength-good';
-    return 'strength-strong';
-  };
-
-  const getStrengthLabel = (strength) => {
-    if (strength <= 1) return 'Faible';
-    if (strength === 2) return 'Moyen';
-    if (strength === 3) return 'Fort';
-    return 'Très fort';
-  };
-
-  // Carousel images for auth background - high-quality food photography from Unsplash
-  const authImages = [
-    'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=1200&q=80', // Rustic kitchen ingredients
-    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200&q=80', // Fresh pasta making
-    'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=1200&q=80', // Wooden table with ingredients
-    'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=1200&q=80', // Chef plating dish
-  ];
-
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % authImages.length);
-    }, 5000);
-    return () => clearInterval(interval);
+    const urlMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
+    setMode(urlMode);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (user) navigate('/menu', { replace: true });
+  }, [user, navigate]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCurrentImageIndex((index) => (index + 1) % authImages.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  if (user) {
-    navigate('/', { replace: true });
-    return null;
-  }
+  const changeMode = (nextMode) => {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setSearchParams({ mode: nextMode });
+    setError('');
+    setSuccess('');
+    setFieldErrors({});
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+  };
 
-  const reducedMotion = prefersReducedMotion.current;
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setSuccess('');
+    const values = new FormData(event.currentTarget);
+    const email = String(values.get('email') || '').trim().toLowerCase();
+    const password = String(values.get('password') || '');
+    const nextErrors = {};
+
+    if (mode === 'signup') {
+      const fullName = String(values.get('full_name') || '').trim();
+      const confirmPassword = String(values.get('confirm_password') || '');
+      if (fullName.length < 2) nextErrors.full_name = 'Indiquez votre nom (2 caractères minimum).';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = 'Saisissez une adresse e-mail valide.';
+      if (password.length < 8) nextErrors.password = 'Le mot de passe doit contenir au moins 8 caractères.';
+      if (confirmPassword !== password) nextErrors.confirm_password = 'Les mots de passe ne correspondent pas.';
+      if (!values.get('terms')) nextErrors.terms = 'Veuillez accepter les conditions pour continuer.';
+    } else {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = 'Saisissez une adresse e-mail valide.';
+      if (!password) nextErrors.password = 'Saisissez votre mot de passe.';
+    }
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      setError('Vérifiez les champs signalés puis réessayez.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      if (mode === 'signup') {
+        const fullName = String(values.get('full_name')).trim();
+        await signUp(email, password, fullName);
+        setSuccess('Votre compte est créé. Vous allez être redirigé…');
+      } else {
+        await signIn(email, password);
+        setSuccess('Connexion réussie. Vous allez être redirigé…');
+      }
+      window.setTimeout(() => navigate('/menu', { replace: true }), 700);
+    } catch (submitError) {
+      setError(submitError.message || 'Une erreur est survenue. Réessayez.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (user) return null;
 
   return (
-    <div className="auth-page min-vh-100 d-flex flex-column flex-lg-row overflow-hidden">
-      {/* Left Side - Carousel Background */}
-      <div className="auth-carousel-side d-none d-lg-flex flex-1 position-relative overflow-hidden">
-        <div className="auth-carousel position-absolute top-0 start-0 w-100 h-100">
-          {authImages.map((src, idx) => (
-            <img
-              key={idx}
-              src={src}
-              alt={`Ambiance culinaire ${idx + 1}`}
-              className={`auth-carousel-img position-absolute w-100 h-100 object-fit-cover transition-opacity duration-1000 ${
-                idx === currentImageIndex ? 'opacity-100 z-1' : 'opacity-0 z-0'
-              }`}
-            />
-          ))}
-        </div>
-        {/* Gradient overlay - subtle tint for atmosphere */}
-        <div className="auth-carousel-overlay" />
-        {/* Bottom black gradient fade for text readability */}
-        <div className="auth-carousel-fade" />
-        {/* Brand on carousel */}
-        <div className="position-absolute bottom-0 start-0 p-5 md:p-8 z-4">
-          <div className="text-white max-w-md">
-            <h3 className="font-serif-title text-3xl md:text-4xl lg:text-5xl font-bold mb-3 drop-shadow-lg">
-              Cuist'<span className="auth-brand-accent">O</span>
-            </h3>
-            <p className="text-lg md:text-xl opacity-95 drop-shadow-md leading-relaxed" style={{color:'#e7e5e4'}}>
-              La cuisine simplifiée pour tous les gourmets
-            </p>
+    <main className="auth-page">
+      <section className="auth-visual" aria-label="Cuist'O, la cuisine au quotidien">
+        {authImages.map((src, index) => (
+          <img
+            key={src}
+            className={`auth-visual-image ${index === currentImageIndex ? 'is-active' : ''}`}
+            src={src}
+            alt=""
+            aria-hidden="true"
+            loading={index === 0 ? 'eager' : 'lazy'}
+          />
+        ))}
+        <div className="auth-visual-shade" />
+        <a className="auth-wordmark" href="/" aria-label="Cuist'O, accueil">
+          <span className="auth-wordmark-icon"><ChefHat size={22} /></span>
+          <span>Cuist'<b>O</b></span>
+        </a>
+        <div className="auth-visual-copy">
+          <span className="auth-overline">LA CUISINE, ENFIN SIMPLIFIÉE</span>
+          <h1>De bonnes idées.<br /><em>De bons petits plats.</em></h1>
+          <p>Retrouvez vos recettes, composez vos menus et cuisinez à votre rythme.</p>
+          <div className="auth-image-indicators" aria-label={`Photo ${currentImageIndex + 1} sur ${authImages.length}`}>
+            {authImages.map((src, index) => <span key={src} className={index === currentImageIndex ? 'is-active' : ''} />)}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Right Side - Forms */}
-      <div className="auth-form-side flex-1 flex items-center justify-center p-4 p-lg-8 relative overflow-hidden">
-        <div className="auth-theme-float"><ThemeToggle /></div>
-        <div className="auth-forms-container w-full max-w-md relative">
+      <section className="auth-panel">
+        <div className="auth-panel-tools">
+          <a href="/" className="auth-back-link"><ArrowLeft size={16} /> Accueil</a>
+          <ThemeToggle />
+        </div>
 
-          {/* Signup Form - Slides from left */}
-          <div
-            className={`
-              auth-form signup-form auth-card w-full rounded-2xl p-8
-              ${mode === 'signup'
-                ? 'translate-x-0 opacity-100 z-10'
-                : isAnimating && prevMode === 'signup'
-                  ? '-translate-x-full opacity-0 z-0'
-                  : 'translate-x-full opacity-0 z-0'
-              }
-              ${submitError && mode === 'signup' ? 'auth-error-shake' : ''}
-            `}
+        <div className={`auth-card auth-card-redesigned is-${mode}`}>
+          <div className="auth-mobile-brand"><ChefHat size={20} /> Cuist'<b>O</b></div>
+          <div className="auth-mode-switch" role="tablist" aria-label="Mode d’authentification">
+            <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => changeMode('signin')}>Connexion</button>
+            <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => changeMode('signup')}>Inscription</button>
+          </div>
 
-          >
-            <div className="text-center mb-8">
-              <div className="auth-icon w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-fade-in">
-                <ChefHat className="w-7 h-7 text-white" />
-              </div>
-              <h2 className="auth-title text-2xl font-bold animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Créer un compte</h2>
-              <p className="auth-subtitle text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Rejoignez la communauté Cuist'O</p>
+          <div className="auth-card-heading">
+            <span className="auth-card-icon">{mode === 'signup' ? <ChefHat size={23} /> : <LockKeyhole size={21} />}</span>
+            <div>
+              <h2>{mode === 'signup' ? 'Bienvenue chez Cuist’O' : 'Ravi de vous revoir'}</h2>
+              <p>{mode === 'signup' ? 'Créez votre compte pour vous lancer.' : 'Connectez-vous pour retrouver votre cuisine.'}</p>
             </div>
+          </div>
 
-            {error && mode === 'signup' && (
-              <div className="auth-alert-error mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="alert">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-            {success && mode === 'signup' && (
-              <div className="auth-alert-success mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="status">
-                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <span>{success}</span>
-              </div>
-            )}
+          {error && <div className="auth-alert-error auth-alert-redesigned" role="alert"><AlertCircle size={18} /><span>{error}</span></div>}
+          {success && <div className="auth-alert-success auth-alert-redesigned" role="status"><CheckCircle size={18} /><span>{success}</span></div>}
 
-            <form onSubmit={handleSignup} className="space-y-6" noValidate>
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '150ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="full_name">Nom complet</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type="text"
-                      id="full_name"
-                      name="full_name"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
-                        touchedFields.full_name && fieldErrors.full_name
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      aria-invalid={touchedFields.full_name && !!fieldErrors.full_name}
-                      aria-describedby={touchedFields.full_name && fieldErrors.full_name ? 'full_name-error' : undefined}
-                      autoComplete="name"
-                    />
-                    <UserIcon className="auth-field-icon w-5 h-5 transition-colors" />
-                  </div>
-                  {touchedFields.full_name && fieldErrors.full_name && (
-                    <p id="full_name-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.full_name}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '200ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="email">Adresse e-mail</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
-                        touchedFields.email && fieldErrors.email
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      aria-invalid={touchedFields.email && !!fieldErrors.email}
-                      aria-describedby={touchedFields.email && fieldErrors.email ? 'email-error' : undefined}
-                      autoComplete="email"
-                    />
-                    <Mail className="auth-field-icon w-5 h-5 transition-colors" />
-                  </div>
-                  {touchedFields.email && fieldErrors.email && (
-                    <p id="email-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.email}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '250ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="password">Mot de passe</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      id="password"
-                      name="password"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
-                        touchedFields.password && fieldErrors.password
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      aria-invalid={touchedFields.password && !!fieldErrors.password}
-                      aria-describedby={touchedFields.password && fieldErrors.password ? 'password-error' : 'password-hint'}
-                      autoComplete="new-password"
-                    />
-                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {touchedFields.password && fieldErrors.password && (
-                    <p id="password-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.password}
-                    </p>
-                  )}
-                  {!touchedFields.password && (
-                    <p id="password-hint" className="auth-field-hint mt-1.5 text-xs">Min. 8 caractères, majuscule, minuscule, chiffre</p>
-                  )}
-                  {passwordStrength > 0 && (
-                    <div className="mt-3" role="progressbar" aria-valuenow={passwordStrength} aria-valuemin={0} aria-valuemax={4} aria-label="Force du mot de passe">
-                      <div className="flex gap-1.5 mb-1.5">
-                        {[1, 2, 3, 4].map((level) => (
-                          <div
-                            key={level}
-                            className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                              level <= passwordStrength ? getStrengthColor(passwordStrength) : 'strength-empty'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <p className="text-xs auth-muted">Force : <span className="font-medium">{getStrengthLabel(passwordStrength)}</span></p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '300ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="confirm_password">Confirmer le mot de passe</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      id="confirm_password"
-                      name="confirm_password"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
-                        touchedFields.confirm_password && fieldErrors.confirm_password
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      aria-invalid={touchedFields.confirm_password && !!fieldErrors.confirm_password}
-                      aria-describedby={touchedFields.confirm_password && fieldErrors.confirm_password ? 'confirm_password-error' : undefined}
-                      autoComplete="new-password"
-                    />
-                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      aria-label={showConfirmPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                    >
-                      {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {touchedFields.confirm_password && fieldErrors.confirm_password && (
-                    <p id="confirm_password-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.confirm_password}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '350ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label">Genre</label>
-                  <div className="flex gap-3">
-                    <label className={`auth-radio-option flex-1 flex items-center justify-center px-4 py-3.5 rounded-xl border-2 transition-all duration-200 cursor-pointer relative ${
-                      touchedFields.gender && fieldErrors.gender
-                        ? 'auth-radio-label border-red-400/70'
-                        : 'auth-radio-label'
-                    }`}>
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="homme"
-                        className="auth-radio-input w-4 h-4 mr-2"
-                        onBlur={handleBlur}
-                        onChange={handleChange}
-                        disabled={isLoading}
-                      />
-                      <span className="font-medium transition-colors duration-200">Homme</span>
-                      <span className="auth-radio-ring absolute inset-0 rounded-xl border-2 border-transparent transition-all duration-200 pointer-events-none" aria-hidden="true" />
-                    </label>
-                    <label className={`auth-radio-option flex-1 flex items-center justify-center px-4 py-3.5 rounded-xl border-2 transition-all duration-200 cursor-pointer relative ${
-                      touchedFields.gender && fieldErrors.gender
-                        ? 'auth-radio-label border-red-400/70'
-                        : 'auth-radio-label'
-                    }`}>
-                      <input
-                        type="radio"
-                        name="gender"
-                        value="femme"
-                        className="auth-radio-input w-4 h-4 mr-2"
-                        onBlur={handleBlur}
-                        onChange={handleChange}
-                        disabled={isLoading}
-                      />
-                      <span className="font-medium transition-colors duration-200">Femme</span>
-                      <span className="auth-radio-ring absolute inset-0 rounded-xl border-2 border-transparent transition-all duration-200 pointer-events-none" aria-hidden="true" />
-                    </label>
-                  </div>
-                  {touchedFields.gender && fieldErrors.gender && (
-                    <p className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.gender}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '400ms' }}>
-                <div className="auth-field">
-                  <label className="flex items-start gap-2 text-sm auth-muted cursor-pointer auth-checkbox-label">
-                    <input
-                      type="checkbox"
-                      name="terms"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`w-4 h-4 rounded mt-0.5 cursor-pointer border transition-all duration-200 ${
-                        touchedFields.terms && fieldErrors.terms
-                          ? 'border-red-300 focus:ring-2 focus:ring-red-500'
-                          : 'border-[var(--line-strong)] focus:ring-[var(--accent)] hover:border-[var(--accent)]'
-                      } disabled:opacity-50 disabled:cursor-not-allowed auth-checkbox`}
-                    />
-                    <span className="leading-relaxed">
-                      J'accepte les <a href="/cgu" className="auth-link transition-colors">CGU</a> et la <a href="/confidentialite" className="auth-link transition-colors">politique de confidentialité</a>
-                    </span>
-                  </label>
-                  {touchedFields.terms && fieldErrors.terms && (
-                    <p className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 ml-6 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.terms}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="submit"
+          <form className="auth-form-redesigned" onSubmit={handleSubmit} noValidate>
+            {mode === 'signup' && (
+              <AuthField
+                id="full_name"
+                name="full_name"
+                label="Nom complet"
+                icon={UserRound}
+                placeholder="Camille Martin"
+                autoComplete="name"
                 disabled={isLoading}
-                className="auth-submit-btn mt-8 group animate-fade-in"
-                style={{ animationDelay: reducedMotion ? '0ms' : '450ms' }}
+                error={fieldErrors.full_name}
+              />
+            )}
+
+            <AuthField
+              id="auth-email"
+              name="email"
+              type="email"
+              label="Adresse e-mail"
+              icon={Mail}
+              placeholder="vous@exemple.fr"
+              autoComplete="email"
+              inputMode="email"
+              disabled={isLoading}
+              error={fieldErrors.email}
+            />
+
+            <AuthField
+              id="auth-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              label="Mot de passe"
+              icon={LockKeyhole}
+              placeholder={mode === 'signup' ? '8 caractères minimum' : 'Votre mot de passe'}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              disabled={isLoading}
+              error={fieldErrors.password}
+            >
+              <input
+                id="auth-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                className="auth-field-input auth-password-input"
+                placeholder={mode === 'signup' ? '8 caractères minimum' : 'Votre mot de passe'}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                disabled={isLoading}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'auth-password-error' : undefined}
+              />
+              <button
+                type="button"
+                className="auth-field-toggle auth-password-visibility"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                aria-pressed={showPassword}
               >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Création...</span>
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="w-5 h-5 group-hover:scale-110 transition-transform duration-300" />
-                    <span>Créer mon compte</span>
-                  </>
-                )}
-                <Shield className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-30 group-hover:opacity-50 transition-opacity duration-300" aria-hidden="true" />
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
-            </form>
+            </AuthField>
 
-            <p className="text-center text-sm auth-muted mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '500ms' }}>
-              Déjà un compte ? <button type="button" onClick={() => toggleMode('signin')} className="auth-link font-medium">Se connecter</button>
-            </p>
-          </div>
-
-          {/* Signin Form - Slides from right */}
-          <div
-            className={`
-              auth-form signin-form auth-card w-full rounded-2xl p-8
-              ${mode === 'signin'
-                ? 'translate-x-0 opacity-100 z-10'
-                : isAnimating && prevMode === 'signin'
-                  ? 'translate-x-full opacity-0 z-0'
-                  : '-translate-x-full opacity-0 z-0'
-              }
-              ${submitError && mode === 'signin' ? 'auth-error-shake' : ''}
-            `}
-
-          >
-            <div className="text-center mb-8">
-              <div className="auth-icon-muted w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-fade-in">
-                <Lock className="w-7 h-7" />
-              </div>
-              <h2 className="auth-title text-2xl font-bold animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Se connecter</h2>
-              <p className="auth-subtitle text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Bienvenue de retour, Chef !</p>
-            </div>
-
-            {error && mode === 'signin' && (
-              <div className="auth-alert-error mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="alert">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-            {success && mode === 'signin' && (
-              <div className="auth-alert-success mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="status">
-                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                <span>{success}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSignin} className="space-y-6" noValidate>
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '150ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="username">Nom d'utilisateur ou email</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type="text"
-                      id="username"
-                      name="username"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
-                        touchedFields.username && fieldErrors.username
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      autoComplete="username"
-                      aria-invalid={touchedFields.username && !!fieldErrors.username}
-                      aria-describedby={touchedFields.username && fieldErrors.username ? 'username-error' : undefined}
-                    />
-                    <UserIcon className="auth-field-icon w-5 h-5 transition-colors" />
-                  </div>
-                  {touchedFields.username && fieldErrors.username && (
-                    <p id="username-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.username}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '200ms' }}>
-                <div className="auth-field">
-                  <label className="auth-field-label" htmlFor="password-signin">Mot de passe</label>
-                  <div className="auth-field-wrapper">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      id="password-signin"
-                      name="password"
-                      required
-                      disabled={isLoading}
-                      onBlur={handleBlur}
-                      onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
-                        touchedFields.password && fieldErrors.password
-                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'focus:outline-none'
-                      }`}
-                      placeholder=" "
-                      autoComplete="current-password"
-                      aria-invalid={touchedFields.password && !!fieldErrors.password}
-                      aria-describedby={touchedFields.password && fieldErrors.password ? 'password-error-signin' : undefined}
-                    />
-                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  {touchedFields.password && fieldErrors.password && (
-                    <p id="password-error-signin" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
-                      <AlertCircle className="w-3 h-3" />
-                      {fieldErrors.password}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between mb-6 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '250ms' }}>
-                <label className="text-sm auth-muted flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="remember"
-                    disabled={isLoading}
-                    className="w-4 h-4 rounded border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors auth-checkbox border-[var(--line-strong)]"
-                  />
-                  <span className="select-none">Se souvenir de moi</span>
-                </label>
+            {mode === 'signup' && (
+              <AuthField
+                id="auth-confirm-password"
+                name="confirm_password"
+                type={showConfirmPassword ? 'text' : 'password'}
+                label="Confirmer le mot de passe"
+                icon={LockKeyhole}
+                placeholder="Répétez le mot de passe"
+                autoComplete="new-password"
+                disabled={isLoading}
+                error={fieldErrors.confirm_password}
+              >
+                <input
+                  id="auth-confirm-password"
+                  name="confirm_password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="auth-field-input auth-password-input"
+                  placeholder="Répétez le mot de passe"
+                  autoComplete="new-password"
+                  disabled={isLoading}
+                  aria-invalid={Boolean(fieldErrors.confirm_password)}
+                  aria-describedby={fieldErrors.confirm_password ? 'auth-confirm-password-error' : undefined}
+                />
                 <button
                   type="button"
-                  className="auth-link text-sm font-medium"
+                  className="auth-field-toggle auth-password-visibility"
+                  onClick={() => setShowConfirmPassword((value) => !value)}
+                  aria-label={showConfirmPassword ? 'Masquer la confirmation' : 'Afficher la confirmation'}
+                  aria-pressed={showConfirmPassword}
                 >
-                  Mot de passe oublié ?
+                  {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
+              </AuthField>
+            )}
+
+            {mode === 'signup' && (
+              <div className="auth-terms-field">
+                <label className="auth-terms-label">
+                  <input type="checkbox" name="terms" disabled={isLoading} aria-invalid={Boolean(fieldErrors.terms)} aria-describedby={fieldErrors.terms ? 'auth-terms-error' : undefined} />
+                  <span>J’accepte les <a href="/cgu">conditions d’utilisation</a> et la <a href="/confidentialite">politique de confidentialité</a>.</span>
+                </label>
+                {fieldErrors.terms && <p className="auth-field-error" id="auth-terms-error" role="alert"><AlertCircle size={14} />{fieldErrors.terms}</p>}
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="auth-submit-btn mt-6 group animate-fade-in"
-                style={{ animationDelay: reducedMotion ? '0ms' : '300ms' }}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>Connexion...</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-5 h-5 group-hover:scale-110 transition-transform duration-300" />
-                    <span>Se connecter</span>
-                  </>
-                )}
-                <Shield className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-30 group-hover:opacity-50 transition-opacity duration-300" aria-hidden="true" />
-              </button>
-            </form>
+            <button type="submit" className="auth-submit-btn auth-submit-redesigned" disabled={isLoading}>
+              {isLoading ? <span className="auth-loading-spinner" aria-hidden="true" /> : <span>{mode === 'signup' ? 'Créer mon compte' : 'Se connecter'}</span>}
+              {!isLoading && <ArrowRight size={18} aria-hidden="true" />}
+              {isLoading && <span>{mode === 'signup' ? 'Création du compte…' : 'Connexion…'}</span>}
+            </button>
+          </form>
 
-            <p className="text-center text-sm auth-muted mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '350ms' }}>
-              Pas encore de compte ? <button type="button" onClick={() => toggleMode('signup')} className="auth-link font-medium">S'inscrire</button>
-            </p>
-          </div>
+          <p className="auth-switch-copy">
+            {mode === 'signup' ? 'Vous avez déjà un compte ?' : 'Nouveau sur Cuist’O ?'}{' '}
+            <button type="button" onClick={() => changeMode(mode === 'signup' ? 'signin' : 'signup')}>
+              {mode === 'signup' ? 'Se connecter' : 'Créer un compte'}
+            </button>
+          </p>
+          <p className="auth-privacy-note">Vos informations restent privées et sécurisées.</p>
         </div>
-      </div>
-    </div>
+        <p className="auth-panel-footer">© 2026 Cuist’O · Fait pour les gourmets</p>
+      </section>
+    </main>
   );
-};
-
-export default AuthPage;
-
-
-
-
-
-
-
-
+}
