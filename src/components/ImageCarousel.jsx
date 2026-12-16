@@ -5,19 +5,19 @@ const images = [
     url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1400&q=85',
     alt: 'Plat gastronomique fraîchement préparé',
     quote: '« La cuisine est l\'art de transformer des produits en émotions. »',
-    author: '— Joël Robuchon, chef cuisinier',
+    author: 'Joël Robuchon',
   },
   {
     url: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85',
     alt: 'Légumes frais et colorés pour une recette',
     quote: '« La cuisine, c\'est quand les choses ont le goût de ce qu\'elles sont. »',
-    author: '— Curnonsky, prince des gastronomes',
+    author: 'Curnonsky',
   },
   {
     url: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=85',
     alt: 'Préparation d\'un repas dans une cuisine lumineuse',
     quote: '« Cuisiner, c\'est aimer. Aimer, c\'est cuisiner. »',
-    author: '— Paul Bocuse, chef cuisinier',
+    author: 'Paul Bocuse',
   },
 ];
 
@@ -50,7 +50,7 @@ export default function ImageCarousel() {
       <div className="carousel-shade" />
       <div className="carousel-caption">
         <blockquote className="font-serif-title mb-2">{images[currentIndex].quote}</blockquote>
-        <span>{images[currentIndex].author}</span>
+        <span className="carousel-author">{images[currentIndex].author}</span>
       </div>
       <button
         className="carousel-arrow carousel-prev"
@@ -58,7 +58,7 @@ export default function ImageCarousel() {
         aria-label="Image précédente"
         style={{ opacity: isHovered ? 1 : 0 }}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 18l-6-6 6-6"/>
         </svg>
       </button>
@@ -68,7 +68,7 @@ export default function ImageCarousel() {
         aria-label="Image suivante"
         style={{ opacity: isHovered ? 1 : 0 }}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M9 6l6 6-6 6"/>
         </svg>
       </button>

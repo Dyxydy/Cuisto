@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, AlertCircle, CheckCircle, Loader2, Mail, User as UserIcon, Lock, ChefHat, Shield, Zap, UserCheck, XCircle } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import ThemeToggle from './ThemeToggle';
 
 const AuthPage = () => {
   const { user, signUp, signIn } = useAuth();
@@ -88,8 +89,12 @@ const AuthPage = () => {
         if (!value) return 'Le mot de passe est requis.';
         if (value.length < 8) return 'Minimum 8 caractères.';
         return '';
-      case 'confirm_password':
-        return ''; // Validated on form submit
+      case 'confirm_password': {
+        const pwd = document.getElementById('password')?.value || '';
+        if (!value) return 'Veuillez confirmer le mot de passe.';
+        if (value !== pwd) return 'Les mots de passe ne correspondent pas.';
+        return '';
+      }
       case 'username':
         if (!value?.trim()) return 'Nom d\'utilisateur ou email requis.';
         return '';
@@ -112,8 +117,13 @@ const AuthPage = () => {
     const { name, value } = e.target;
     if (name === 'password') {
       handlePasswordChange(e);
+      if (fieldErrors.confirm_password) {
+        setFieldErrors(prev => ({ ...prev, confirm_password: '' }));
+      }
     }
-    // Clear field error on typing
+    if (name === 'confirm_password' && fieldErrors.confirm_password) {
+      setFieldErrors(prev => ({ ...prev, confirm_password: '' }));
+    }
     if (fieldErrors[name]) {
       setFieldErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -154,7 +164,7 @@ const AuthPage = () => {
     setIsLoading(true);
 
     try {
-      await signUp({ full_name: fullName, email, password, gender });
+      await signUp(email.trim(), password, fullName.trim());
       setSuccess('Compte créé avec succès ! Redirection...');
       setTimeout(() => {
         navigate('/');
@@ -193,7 +203,7 @@ const AuthPage = () => {
     setIsLoading(true);
 
     try {
-      const email = username.includes('@') ? username : `${username}@cuisto.local`;
+      const email = username.trim();
       await signIn(email, password);
       setSuccess('Connexion réussie ! Redirection...');
       setTimeout(() => {
@@ -220,10 +230,10 @@ const AuthPage = () => {
   };
 
   const getStrengthColor = (strength) => {
-    if (strength <= 1) return 'bg-red-500';
-    if (strength === 2) return 'bg-amber-500';
-    if (strength === 3) return 'bg-lime-500';
-    return 'bg-emerald-500';
+    if (strength <= 1) return 'strength-weak';
+    if (strength === 2) return 'strength-mid';
+    if (strength === 3) return 'strength-good';
+    return 'strength-strong';
   };
 
   const getStrengthLabel = (strength) => {
@@ -274,16 +284,16 @@ const AuthPage = () => {
           ))}
         </div>
         {/* Gradient overlay - subtle tint for atmosphere */}
-        <div className="position-absolute top-0 start-0 w-100 h-100 bg-gradient-to-tr from-amber-900/60 via-amber-700/40 to-orange-600/20 z-2" />
+        <div className="auth-carousel-overlay" />
         {/* Bottom black gradient fade for text readability */}
-        <div className="position-absolute bottom-0 start-0 w-100 h-1/2 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-3" />
+        <div className="auth-carousel-fade" />
         {/* Brand on carousel */}
         <div className="position-absolute bottom-0 start-0 p-5 md:p-8 z-4">
           <div className="text-white max-w-md">
             <h3 className="font-serif-title text-3xl md:text-4xl lg:text-5xl font-bold mb-3 drop-shadow-lg">
-              Cuist'<span className="text-amber-300">O</span>
+              Cuist'<span className="auth-brand-accent">O</span>
             </h3>
-            <p className="text-amber-100 text-lg md:text-xl opacity-95 drop-shadow-md leading-relaxed">
+            <p className="text-lg md:text-xl opacity-95 drop-shadow-md leading-relaxed" style={{color:'#e7e5e4'}}>
               La cuisine simplifiée pour tous les gourmets
             </p>
           </div>
@@ -291,44 +301,41 @@ const AuthPage = () => {
       </div>
 
       {/* Right Side - Forms */}
-      <div className="auth-form-side flex-1 flex items-center justify-center p-4 p-lg-8 relative overflow-hidden bg-white">
+      <div className="auth-form-side flex-1 flex items-center justify-center p-4 p-lg-8 relative overflow-hidden">
+        <div className="auth-theme-float"><ThemeToggle /></div>
         <div className="auth-forms-container w-full max-w-md relative">
 
           {/* Signup Form - Slides from left */}
           <div
             className={`
-              auth-form signup-form absolute w-full rounded-2xl p-8 shadow-xl transition-all duration-500 ease-out
+              auth-form signup-form auth-card w-full rounded-2xl p-8
               ${mode === 'signup'
                 ? 'translate-x-0 opacity-100 z-10'
                 : isAnimating && prevMode === 'signup'
                   ? '-translate-x-full opacity-0 z-0'
                   : 'translate-x-full opacity-0 z-0'
               }
-              ${submitError && mode === 'signup' ? 'animate-shake' : ''}
+              ${submitError && mode === 'signup' ? 'auth-error-shake' : ''}
             `}
-            style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.05)',
-            }}
+
           >
             <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-500/30 animate-fade-in">
+              <div className="auth-icon w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-fade-in">
                 <ChefHat className="w-7 h-7 text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Créer un compte</h2>
-              <p className="text-slate-500 text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Rejoignez la communauté Cuist'O</p>
+              <h2 className="auth-title text-2xl font-bold animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Créer un compte</h2>
+              <p className="auth-subtitle text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Rejoignez la communauté Cuist'O</p>
             </div>
 
             {error && mode === 'signup' && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-red-700 text-sm animate-fade-in" role="alert">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-500" />
+              <div className="auth-alert-error mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="alert">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
             {success && mode === 'signup' && (
-              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-3 text-green-700 text-sm animate-fade-in" role="status">
-                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-green-500" />
+              <div className="auth-alert-success mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="status">
+                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <span>{success}</span>
               </div>
             )}
@@ -346,20 +353,20 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
                         touchedFields.full_name && fieldErrors.full_name
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       aria-invalid={touchedFields.full_name && !!fieldErrors.full_name}
                       aria-describedby={touchedFields.full_name && fieldErrors.full_name ? 'full_name-error' : undefined}
                       autoComplete="name"
                     />
-                    <UserIcon className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <UserIcon className="auth-field-icon w-5 h-5 transition-colors" />
                   </div>
                   {touchedFields.full_name && fieldErrors.full_name && (
-                    <p id="full_name-error" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="full_name-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.full_name}
                     </p>
@@ -379,20 +386,20 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
                         touchedFields.email && fieldErrors.email
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       aria-invalid={touchedFields.email && !!fieldErrors.email}
                       aria-describedby={touchedFields.email && fieldErrors.email ? 'email-error' : undefined}
                       autoComplete="email"
                     />
-                    <Mail className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <Mail className="auth-field-icon w-5 h-5 transition-colors" />
                   </div>
                   {touchedFields.email && fieldErrors.email && (
-                    <p id="email-error" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="email-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.email}
                     </p>
@@ -412,35 +419,35 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed pr-12 ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
                         touchedFields.password && fieldErrors.password
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       aria-invalid={touchedFields.password && !!fieldErrors.password}
                       aria-describedby={touchedFields.password && fieldErrors.password ? 'password-error' : 'password-hint'}
                       autoComplete="new-password"
                     />
-                    <Lock className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {touchedFields.password && fieldErrors.password && (
-                    <p id="password-error" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="password-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.password}
                     </p>
                   )}
                   {!touchedFields.password && (
-                    <p id="password-hint" className="auth-field-hint mt-1.5 text-xs text-slate-400">Min. 8 caractères, majuscule, minuscule, chiffre</p>
+                    <p id="password-hint" className="auth-field-hint mt-1.5 text-xs">Min. 8 caractères, majuscule, minuscule, chiffre</p>
                   )}
                   {passwordStrength > 0 && (
                     <div className="mt-3" role="progressbar" aria-valuenow={passwordStrength} aria-valuemin={0} aria-valuemax={4} aria-label="Force du mot de passe">
@@ -449,12 +456,12 @@ const AuthPage = () => {
                           <div
                             key={level}
                             className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                              level <= passwordStrength ? getStrengthColor(passwordStrength) : 'bg-slate-200'
+                              level <= passwordStrength ? getStrengthColor(passwordStrength) : 'strength-empty'
                             }`}
                           />
                         ))}
                       </div>
-                      <p className="text-xs text-slate-500">Force : <span className="font-medium" style={{ color: getStrengthColor(passwordStrength).replace('bg-', 'text-') }}>{getStrengthLabel(passwordStrength)}</span></p>
+                      <p className="text-xs auth-muted">Force : <span className="font-medium">{getStrengthLabel(passwordStrength)}</span></p>
                     </div>
                   )}
                 </div>
@@ -472,29 +479,29 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed pr-12 ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
                         touchedFields.confirm_password && fieldErrors.confirm_password
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       aria-invalid={touchedFields.confirm_password && !!fieldErrors.confirm_password}
                       aria-describedby={touchedFields.confirm_password && fieldErrors.confirm_password ? 'confirm_password-error' : undefined}
                       autoComplete="new-password"
                     />
-                    <Lock className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       aria-label={showConfirmPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     >
                       {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {touchedFields.confirm_password && fieldErrors.confirm_password && (
-                    <p id="confirm_password-error" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="confirm_password-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.confirm_password}
                     </p>
@@ -508,41 +515,41 @@ const AuthPage = () => {
                   <div className="flex gap-3">
                     <label className={`auth-radio-option flex-1 flex items-center justify-center px-4 py-3.5 rounded-xl border-2 transition-all duration-200 cursor-pointer relative ${
                       touchedFields.gender && fieldErrors.gender
-                        ? 'border-red-300 bg-red-50'
-                        : 'border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'
+                        ? 'auth-radio-label border-red-400/70'
+                        : 'auth-radio-label'
                     }`}>
                       <input
                         type="radio"
                         name="gender"
                         value="homme"
-                        className="auth-radio-input w-4 h-4 accent-amber-600 mr-2"
+                        className="auth-radio-input w-4 h-4 mr-2"
                         onBlur={handleBlur}
                         onChange={handleChange}
                         disabled={isLoading}
                       />
-                      <span className="font-medium text-slate-700 transition-colors duration-200">Homme</span>
+                      <span className="font-medium transition-colors duration-200">Homme</span>
                       <span className="auth-radio-ring absolute inset-0 rounded-xl border-2 border-transparent transition-all duration-200 pointer-events-none" aria-hidden="true" />
                     </label>
                     <label className={`auth-radio-option flex-1 flex items-center justify-center px-4 py-3.5 rounded-xl border-2 transition-all duration-200 cursor-pointer relative ${
                       touchedFields.gender && fieldErrors.gender
-                        ? 'border-red-300 bg-red-50'
-                        : 'border-slate-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'
+                        ? 'auth-radio-label border-red-400/70'
+                        : 'auth-radio-label'
                     }`}>
                       <input
                         type="radio"
                         name="gender"
                         value="femme"
-                        className="auth-radio-input w-4 h-4 accent-amber-600 mr-2"
+                        className="auth-radio-input w-4 h-4 mr-2"
                         onBlur={handleBlur}
                         onChange={handleChange}
                         disabled={isLoading}
                       />
-                      <span className="font-medium text-slate-700 transition-colors duration-200">Femme</span>
+                      <span className="font-medium transition-colors duration-200">Femme</span>
                       <span className="auth-radio-ring absolute inset-0 rounded-xl border-2 border-transparent transition-all duration-200 pointer-events-none" aria-hidden="true" />
                     </label>
                   </div>
                   {touchedFields.gender && fieldErrors.gender && (
-                    <p className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.gender}
                     </p>
@@ -552,7 +559,7 @@ const AuthPage = () => {
 
               <div className="animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '400ms' }}>
                 <div className="auth-field">
-                  <label className="flex items-start gap-2 text-sm text-slate-600 cursor-pointer auth-checkbox-label">
+                  <label className="flex items-start gap-2 text-sm auth-muted cursor-pointer auth-checkbox-label">
                     <input
                       type="checkbox"
                       name="terms"
@@ -563,11 +570,11 @@ const AuthPage = () => {
                       className={`w-4 h-4 rounded mt-0.5 cursor-pointer border transition-all duration-200 ${
                         touchedFields.terms && fieldErrors.terms
                           ? 'border-red-300 focus:ring-2 focus:ring-red-500'
-                          : 'border-slate-300 focus:ring-amber-500 hover:border-amber-400'
-                      } disabled:opacity-50 disabled:cursor-not-allowed accent-amber-600`}
+                          : 'border-[var(--line-strong)] focus:ring-[var(--accent)] hover:border-[var(--accent)]'
+                      } disabled:opacity-50 disabled:cursor-not-allowed auth-checkbox`}
                     />
                     <span className="leading-relaxed">
-                      J'accepte les <a href="/cgu" className="text-amber-600 hover:underline hover:text-amber-700 transition-colors">CGU</a> et la <a href="/confidentialite" className="text-amber-600 hover:underline hover:text-amber-700 transition-colors">politique de confidentialité</a>
+                      J'accepte les <a href="/cgu" className="auth-link transition-colors">CGU</a> et la <a href="/confidentialite" className="auth-link transition-colors">politique de confidentialité</a>
                     </span>
                   </label>
                   {touchedFields.terms && fieldErrors.terms && (
@@ -582,7 +589,7 @@ const AuthPage = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="auth-submit-btn w-full py-3.5 px-6 rounded-xl bg-amber-600 text-white font-semibold text-sm mt-8 hover:bg-amber-700 active:bg-amber-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-amber-600 flex items-center justify-center gap-2 relative overflow-hidden group shadow-sm hover:shadow-md active:shadow-sm animate-fade-in"
+                className="auth-submit-btn mt-8 group animate-fade-in"
                 style={{ animationDelay: reducedMotion ? '0ms' : '450ms' }}
               >
                 {isLoading ? (
@@ -600,46 +607,42 @@ const AuthPage = () => {
               </button>
             </form>
 
-            <p className="text-center text-sm text-slate-500 mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '500ms' }}>
-              Déjà un compte ? <button type="button" onClick={() => toggleMode('signin')} className="text-amber-600 font-medium transition-colors hover:underline hover:text-amber-700 bg-transparent border-none p-0">Se connecter</button>
+            <p className="text-center text-sm auth-muted mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '500ms' }}>
+              Déjà un compte ? <button type="button" onClick={() => toggleMode('signin')} className="auth-link font-medium">Se connecter</button>
             </p>
           </div>
 
           {/* Signin Form - Slides from right */}
           <div
             className={`
-              auth-form signin-form absolute w-full rounded-2xl p-8 shadow-xl transition-all duration-500 ease-out
+              auth-form signin-form auth-card w-full rounded-2xl p-8
               ${mode === 'signin'
                 ? 'translate-x-0 opacity-100 z-10'
                 : isAnimating && prevMode === 'signin'
                   ? 'translate-x-full opacity-0 z-0'
                   : '-translate-x-full opacity-0 z-0'
               }
-              ${submitError && mode === 'signin' ? 'animate-shake' : ''}
+              ${submitError && mode === 'signin' ? 'auth-error-shake' : ''}
             `}
-            style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.05)',
-            }}
+
           >
             <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-slate-200/50 animate-fade-in">
-                <Lock className="w-7 h-7 text-slate-600" />
+              <div className="auth-icon-muted w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 animate-fade-in">
+                <Lock className="w-7 h-7" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Se connecter</h2>
-              <p className="text-slate-500 text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Bienvenue de retour, Chef !</p>
+              <h2 className="auth-title text-2xl font-bold animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '50ms' }}>Se connecter</h2>
+              <p className="auth-subtitle text-sm mt-1 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '100ms' }}>Bienvenue de retour, Chef !</p>
             </div>
 
             {error && mode === 'signin' && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 text-red-700 text-sm animate-fade-in" role="alert">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-red-500" />
+              <div className="auth-alert-error mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="alert">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
             {success && mode === 'signin' && (
-              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-xl flex items-start gap-3 text-green-700 text-sm animate-fade-in" role="status">
-                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-green-500" />
+              <div className="auth-alert-success mb-6 p-4 rounded-xl flex items-start gap-3 text-sm animate-fade-in" role="status">
+                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                 <span>{success}</span>
               </div>
             )}
@@ -657,20 +660,20 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed ${
                         touchedFields.username && fieldErrors.username
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       autoComplete="username"
                       aria-invalid={touchedFields.username && !!fieldErrors.username}
                       aria-describedby={touchedFields.username && fieldErrors.username ? 'username-error' : undefined}
                     />
-                    <UserIcon className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <UserIcon className="auth-field-icon w-5 h-5 transition-colors" />
                   </div>
                   {touchedFields.username && fieldErrors.username && (
-                    <p id="username-error" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="username-error" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.username}
                     </p>
@@ -690,29 +693,29 @@ const AuthPage = () => {
                       disabled={isLoading}
                       onBlur={handleBlur}
                       onChange={handleChange}
-                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:bg-slate-50 disabled:cursor-not-allowed pr-12 ${
+                      className={`auth-field-input w-full px-4 py-3 rounded-xl border transition-all duration-200 disabled:cursor-not-allowed pr-12 ${
                         touchedFields.password && fieldErrors.password
-                          ? 'border-red-300 bg-red-50 focus:ring-2 focus:ring-red-500 focus:border-transparent'
-                          : 'border-slate-200 bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent'
+                          ? 'border-red-400/70 focus:ring-2 focus:ring-red-500 focus:border-transparent'
+                          : 'focus:outline-none'
                       }`}
                       placeholder=" "
                       autoComplete="current-password"
                       aria-invalid={touchedFields.password && !!fieldErrors.password}
                       aria-describedby={touchedFields.password && fieldErrors.password ? 'password-error-signin' : undefined}
                     />
-                    <Lock className="auth-field-icon w-5 h-5 text-slate-400 transition-colors" />
+                    <Lock className="auth-field-icon w-5 h-5 transition-colors" />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       disabled={isLoading}
-                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-amber-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="auth-field-toggle absolute right-3 top-1/2 -translate-y-1/2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
                   </div>
                   {touchedFields.password && fieldErrors.password && (
-                    <p id="password-error-signin" className="auth-field-error mt-1.5 text-xs text-red-600 flex items-center gap-1 animate-fade-in" role="alert">
+                    <p id="password-error-signin" className="auth-field-error mt-1.5 text-xs flex items-center gap-1 animate-fade-in" role="alert">
                       <AlertCircle className="w-3 h-3" />
                       {fieldErrors.password}
                     </p>
@@ -721,18 +724,18 @@ const AuthPage = () => {
               </div>
 
               <div className="flex items-center justify-between mb-6 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '250ms' }}>
-                <label className="text-sm text-slate-600 flex items-center gap-2 cursor-pointer">
+                <label className="text-sm auth-muted flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     name="remember"
                     disabled={isLoading}
-                    className="w-4 h-4 rounded border-slate-300 cursor-pointer focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors hover:border-amber-400 accent-amber-600"
+                    className="w-4 h-4 rounded border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors auth-checkbox border-[var(--line-strong)]"
                   />
                   <span className="select-none">Se souvenir de moi</span>
                 </label>
                 <button
                   type="button"
-                  className="text-amber-600 hover:text-amber-700 text-sm font-medium transition-colors bg-transparent border-none p-0"
+                  className="auth-link text-sm font-medium"
                 >
                   Mot de passe oublié ?
                 </button>
@@ -741,7 +744,7 @@ const AuthPage = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="auth-submit-btn w-full py-3.5 px-6 rounded-xl bg-amber-600 text-white font-semibold text-sm mt-6 hover:bg-amber-700 active:bg-amber-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-amber-600 flex items-center justify-center gap-2 relative overflow-hidden group shadow-sm hover:shadow-md active:shadow-sm animate-fade-in"
+                className="auth-submit-btn mt-6 group animate-fade-in"
                 style={{ animationDelay: reducedMotion ? '0ms' : '300ms' }}
               >
                 {isLoading ? (
@@ -759,8 +762,8 @@ const AuthPage = () => {
               </button>
             </form>
 
-            <p className="text-center text-sm text-slate-500 mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '350ms' }}>
-              Pas encore de compte ? <button type="button" onClick={() => toggleMode('signup')} className="text-amber-600 font-medium transition-colors hover:underline hover:text-amber-700 bg-transparent border-none p-0">S'inscrire</button>
+            <p className="text-center text-sm auth-muted mt-8 animate-fade-in" style={{ animationDelay: reducedMotion ? '0ms' : '350ms' }}>
+              Pas encore de compte ? <button type="button" onClick={() => toggleMode('signup')} className="auth-link font-medium">S'inscrire</button>
             </p>
           </div>
         </div>
@@ -770,3 +773,11 @@ const AuthPage = () => {
 };
 
 export default AuthPage;
+
+
+
+
+
+
+
+

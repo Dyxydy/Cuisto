@@ -22,14 +22,15 @@ export default function Footer({ isOpen = false, onToggle }) {
             <div className="col-lg-4 col-md-6">
               <div className="footer-brand">
                 <Logo className="mb-3" />
-                <p className="text-slate-500 text-sm leading-relaxed mb-4">
+                <p className="footer-description text-sm leading-relaxed mb-4">
                   Cuist'O simplifie votre quotidien culinaire. Des recettes authentiques,
-                  des menus organisés, une liste de courses automatique — tout pour cuisiner sereinement.
+                  des menus organisés, une liste de courses automatique - tout pour cuisiner sereinement.
                 </p>
                 <div className="footer-badge d-flex align-items-center gap-2">
-                  <span className="text-amber-500" aria-hidden="true">✦</span>
-                  <span className="text-slate-400 text-xs">Fait avec passion pour les gourmets</span>
+                  <span className="footer-badge-dot" aria-hidden="true"></span>
+                  <span className="text-xs">Fait avec passion pour les gourmets</span>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -107,15 +108,14 @@ export default function Footer({ isOpen = false, onToggle }) {
         {/* Bottom Bar */}
         <div className="footer-bottom">
           <div className="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
-            <p className="text-xs text-slate-400 m-0 text-center text-md-start">
+            <p className="footer-copy text-center text-md-start">
               © 2025 Cuist'O. Tous droits réservés.
             </p>
-            <p className="text-xs text-slate-400 m-0 text-center text-md-end">
-              Développé par <span className="fw-semibold text-slate-500">SmileX</span>
+            <p className="footer-copy text-center text-md-end">
+              Développé par <span className="footer-credit">SmileX</span>
             </p>
           </div>
         </div>
-      </div>
     </footer>
   );
 }
