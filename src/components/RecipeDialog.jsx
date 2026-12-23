@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Bookmark, BookmarkCheck, ChefHat, Clock3, LoaderCircle, UsersRound, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Bookmark, BookmarkCheck, ChefHat, Clock3, LoaderCircle, LogIn, UsersRound, X } from 'lucide-react';
 import { generateRecipeDetails } from '../lib/aiClient';
 import EquipmentBadges from './EquipmentBadges';
 import { getCalorieProfile } from '../lib/recipeMetadata';
+import { useAuth } from '../context/AuthContext';
 
 const servingOptions = [1, 2, 4, 6, 10];
 const ratingLevels = [0, 1, 2, 3, 4];
@@ -29,6 +31,8 @@ function hasRecipeMetadata(recipe) {
 }
 
 export default function RecipeDialog({ recipe, isFavorite, onToggleFavorite, onDetailsLoaded, onClose }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [details, setDetails] = useState(() => hasRecipeDetails(recipe) ? recipe : null);
   const [loading, setLoading] = useState(!hasRecipeDetails(recipe));
   const [error, setError] = useState('');
@@ -72,6 +76,10 @@ export default function RecipeDialog({ recipe, isFavorite, onToggleFavorite, onD
   }, [recipe, attempt, onDetailsLoaded]);
 
   const save = () => {
+    if (!user) {
+      navigate('/auth?mode=signin');
+      return;
+    }
     if (details) onToggleFavorite({ ...recipe, ...details });
   };
   const calorieProfile = details ? getCalorieProfile(details.caloriesPerServing) : null;
@@ -154,8 +162,8 @@ export default function RecipeDialog({ recipe, isFavorite, onToggleFavorite, onD
 
         <footer className="recipe-dialog-footer">
           <button className={`recipe-bookmark-button ${isFavorite ? 'is-saved' : ''}`} type="button" onClick={save} disabled={!details}>
-            {isFavorite ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-            {isFavorite ? 'Retirer des favoris' : 'Enregistrer dans mes favoris'}
+            {!user ? <LogIn size={18} /> : isFavorite ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+            {!user ? 'Se connecter pour enregistrer' : isFavorite ? 'Retirer des favoris' : 'Enregistrer dans mes favoris'}
           </button>
           <span className="recipe-dialog-base-note">Quantités calculées depuis une recette pour 4 personnes</span>
         </footer>

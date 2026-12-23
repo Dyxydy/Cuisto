@@ -5,6 +5,7 @@ import {
   BookOpenText,
   ChefHat,
   Heart,
+  LogIn,
   Search,
   UserRoundPen,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import DailyDishes from './DailyDishes';
 import RecipeSearch from './RecipeSearch';
 import RecipeDialog from './RecipeDialog';
 import EquipmentBadges from './EquipmentBadges';
+import BrandMark from './BrandMark';
 import { useAuth } from '../context/AuthContext';
 import { readFavoriteRecipes, writeFavoriteRecipes } from '../lib/favorites';
 import { calorieProfiles, getCalorieProfile } from '../lib/recipeMetadata';
@@ -69,10 +71,11 @@ const journalEntries = [
 
 export default function MainMenu() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [activeSection, setActiveSection] = useState('search');
-  const [favorites, setFavorites] = useState(() => readFavoriteRecipes(user?.id));
+  const [favorites, setFavorites] = useState(() => user ? readFavoriteRecipes(user.id) : []);
   const [activeRecipe, setActiveRecipe] = useState(null);
+  const [welcomeVisible, setWelcomeVisible] = useState(false);
   const [favoriteSeasonFilter, setFavoriteSeasonFilter] = useState('all');
   const [favoriteCalorieFilter, setFavoriteCalorieFilter] = useState('all');
   const section = sections.find((item) => item.id === activeSection) || sections[0];
@@ -80,10 +83,22 @@ export default function MainMenu() {
   const closeRecipe = useCallback(() => setActiveRecipe(null), []);
 
   useEffect(() => {
-    setFavorites(readFavoriteRecipes(user?.id));
+    setFavorites(user ? readFavoriteRecipes(user.id) : []);
   }, [user?.id]);
 
+  useEffect(() => {
+    if (authLoading || !user) return undefined;
+    setWelcomeVisible(true);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timeout = window.setTimeout(() => setWelcomeVisible(false), reducedMotion ? 450 : 1900);
+    return () => window.clearTimeout(timeout);
+  }, [authLoading, user?.id]);
+
   const toggleFavorite = (recipe) => {
+    if (!user) {
+      navigate('/auth?mode=signin');
+      return;
+    }
     const alreadySaved = favorites.some((favorite) => favorite.id === recipe.id);
     const nextFavorites = alreadySaved
       ? favorites.filter((favorite) => favorite.id !== recipe.id)
@@ -94,11 +109,15 @@ export default function MainMenu() {
 
   const onRecipeDetailsLoaded = useCallback((recipe) => {
     setActiveRecipe((current) => current?.id === recipe.id ? recipe : current);
-    if (!favorites.some((favorite) => favorite.id === recipe.id)) return;
+    if (!user || !favorites.some((favorite) => favorite.id === recipe.id)) return;
     const updatedFavorites = favorites.map((favorite) => favorite.id === recipe.id ? { ...favorite, ...recipe } : favorite);
     writeFavoriteRecipes(user?.id, updatedFavorites);
     setFavorites(updatedFavorites);
-  }, [favorites, user?.id]);
+  }, [favorites, user]);
+
+  const openAccount = () => navigate(user ? '/user' : '/auth?mode=signin', user ? { viewTransition: true } : undefined);
+  const profileName = typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+  const greetingName = profileName || user?.email?.split('@')[0] || 'chef';
 
   const favoriteSeasons = [...new Set(favorites.map((recipe) => recipe.season).filter(Boolean))];
   const filteredFavorites = favorites.filter((recipe) => {
@@ -108,13 +127,22 @@ export default function MainMenu() {
   });
 
   return (
-    <main className={`menu-page ${activeSection === 'search' ? 'is-search-page' : ''}`}>
+    <main className={`menu-page ${activeSection === 'search' ? 'is-search-page' : ''} ${welcomeVisible ? 'has-welcome-screen' : ''}`}>
+      {welcomeVisible && (
+        <div className="menu-welcome-screen" role="status" aria-live="polite">
+          <div className="menu-welcome-content">
+            <BrandMark className="menu-welcome-mark" />
+            <span className="menu-welcome-brand">Cuist’O</span>
+            <p>Quoi de neuf, {greetingName} ?</p>
+          </div>
+        </div>
+      )}
       <header className="menu-topbar">
         <a href="/" className="menu-home-link" aria-label="Retour à l’accueil"><Logo /></a>
         <div className="menu-topbar-actions">
           <ThemeToggle />
-          <button className="account-fab" type="button" onClick={() => navigate('/user', { viewTransition: true })} aria-label='Modifier mon compte' title='Modifier mon compte'>
-            <UserRoundPen size={21} aria-hidden="true" />
+          <button className="account-fab" type="button" onClick={openAccount} aria-label={user ? 'Modifier mon profil' : 'Se connecter'} title={user ? 'Modifier mon profil' : 'Se connecter'}>
+            {user ? <UserRoundPen size={21} aria-hidden="true" /> : <LogIn size={21} aria-hidden="true" />}
           </button>
         </div>
       </header>
@@ -144,7 +172,14 @@ export default function MainMenu() {
             ))}
           </div>
         ) : activeSection === 'favorites' ? (
-          favorites.length ? (
+          !user ? (
+            <div className="favorites-empty-state">
+              <span className="menu-section-card-icon"><Heart size={23} /></span>
+              <h2>Connectez-vous pour vos favoris</h2>
+              <p>CrÃ©ez un compte ou connectez-vous pour enregistrer vos recettes prÃ©fÃ©rÃ©es.</p>
+              <button type="button" onClick={() => navigate('/auth?mode=signin')}>Se connecter</button>
+            </div>
+          ) : favorites.length ? (
             <div className="favorite-library">
               <div className="favorite-filters" aria-label="Filtrer les favoris">
                 <label className="favorite-filter">
