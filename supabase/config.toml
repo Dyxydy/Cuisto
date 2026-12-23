@@ -1,0 +1,16 @@
+project_id = "cuisto"
+
+[functions.ai-chat]
+verify_jwt = true
+
+[functions.seasonal-dishes]
+verify_jwt = true
+
+[functions.recipe-details]
+verify_jwt = true
+
+[functions.contact-email]
+verify_jwt = false
+
+[functions.generate-recipes]
+verify_jwt = true

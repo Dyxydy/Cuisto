@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowUpRight,
   BookOpenText,
   ChefHat,
-  Check,
   Heart,
-  LogOut,
   Search,
   UserRoundPen,
-  X,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import Logo from './Logo';
 import ThemeToggle from './ThemeToggle';
+import DailyDishes from './DailyDishes';
+import RecipeSearch from './RecipeSearch';
+import RecipeDialog from './RecipeDialog';
+import EquipmentBadges from './EquipmentBadges';
+import { useAuth } from '../context/AuthContext';
+import { readFavoriteRecipes, writeFavoriteRecipes } from '../lib/favorites';
+import { calorieProfiles, getCalorieProfile } from '../lib/recipeMetadata';
 
 const sections = [
   {
@@ -23,9 +25,7 @@ const sections = [
     icon: Search,
     eyebrow: 'À VOS FOURNEAUX',
     title: 'Une envie en tête ?',
-    description: 'Parcourez vos idées et trouvez la recette qui vous donnera envie de passer en cuisine.',
-    emptyTitle: 'Votre prochaine recette commence ici',
-    emptyDescription: 'La recherche de recettes sera accessible depuis cet espace.',
+    description: 'Indiquez ce que vous avez sous la main et vos envies. Cuist’O imagine des recettes rien que pour vous.',
   },
   {
     id: 'daily',
@@ -33,9 +33,9 @@ const sections = [
     icon: ChefHat,
     eyebrow: 'L’INSPIRATION DU JOUR',
     title: 'Et si on se régalait ?',
-    description: 'Une nouvelle idée de plat à découvrir pour varier les plaisirs au quotidien.',
-    emptyTitle: 'L’inspiration du jour arrive bientôt',
-    emptyDescription: 'Retrouvez ici une suggestion de plat chaque jour.',
+    description: 'Trois idées de plats de saison, imaginées par l’IA pour varier les plaisirs.',
+    emptyTitle: 'Trois idées de saison',
+    emptyDescription: 'Des plats inspirés des produits de saison.',
   },
   {
     id: 'favorites',
@@ -59,87 +59,164 @@ const sections = [
   },
 ];
 
+const journalEntries = [
+  {
+    title: 'Lancement du site',
+    date: '15/12/26',
+    description: 'Cuist’O ouvre ses portes : découvrez un nouvel espace pour trouver des idées de recettes, garder vos favoris et suivre vos inspirations culinaires.',
+  },
+];
+
 export default function MainMenu() {
-  const { user, updateProfile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('search');
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [profileName, setProfileName] = useState('');
-  const [profileError, setProfileError] = useState('');
-  const [profileSaved, setProfileSaved] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(false);
+  const [favorites, setFavorites] = useState(() => readFavoriteRecipes(user?.id));
+  const [activeRecipe, setActiveRecipe] = useState(null);
+  const [favoriteSeasonFilter, setFavoriteSeasonFilter] = useState('all');
+  const [favoriteCalorieFilter, setFavoriteCalorieFilter] = useState('all');
   const section = sections.find((item) => item.id === activeSection) || sections[0];
   const SectionIcon = section.icon;
+  const closeRecipe = useCallback(() => setActiveRecipe(null), []);
 
   useEffect(() => {
-    if (!accountOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setAccountOpen(false);
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [accountOpen]);
+    setFavorites(readFavoriteRecipes(user?.id));
+  }, [user?.id]);
 
-  const openAccount = () => {
-    if (!user) {
-      navigate('/auth?mode=signin');
-      return;
-    }
-    setProfileName(user.user_metadata?.full_name || '');
-    setProfileError('');
-    setProfileSaved(false);
-    setAccountOpen(true);
+  const toggleFavorite = (recipe) => {
+    const alreadySaved = favorites.some((favorite) => favorite.id === recipe.id);
+    const nextFavorites = alreadySaved
+      ? favorites.filter((favorite) => favorite.id !== recipe.id)
+      : [{ ...recipe, savedAt: new Date().toISOString() }, ...favorites];
+    writeFavoriteRecipes(user?.id, nextFavorites);
+    setFavorites(nextFavorites);
   };
 
-  const saveProfile = async (event) => {
-    event.preventDefault();
-    setProfileError('');
-    setProfileSaved(false);
-    setProfileLoading(true);
-    try {
-      await updateProfile(profileName);
-      setProfileSaved(true);
-    } catch (error) {
-      setProfileError(error.message || 'Impossible de modifier le compte.');
-    } finally {
-      setProfileLoading(false);
-    }
-  };
+  const onRecipeDetailsLoaded = useCallback((recipe) => {
+    setActiveRecipe((current) => current?.id === recipe.id ? recipe : current);
+    if (!favorites.some((favorite) => favorite.id === recipe.id)) return;
+    const updatedFavorites = favorites.map((favorite) => favorite.id === recipe.id ? { ...favorite, ...recipe } : favorite);
+    writeFavoriteRecipes(user?.id, updatedFavorites);
+    setFavorites(updatedFavorites);
+  }, [favorites, user?.id]);
 
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      setAccountOpen(false);
-    } catch (error) {
-      setProfileError(error.message || 'Impossible de se déconnecter.');
-    }
-  };
+  const favoriteSeasons = [...new Set(favorites.map((recipe) => recipe.season).filter(Boolean))];
+  const filteredFavorites = favorites.filter((recipe) => {
+    const profile = getCalorieProfile(recipe.caloriesPerServing);
+    return (favoriteSeasonFilter === 'all' || recipe.season === favoriteSeasonFilter) &&
+      (favoriteCalorieFilter === 'all' || profile?.id === favoriteCalorieFilter);
+  });
 
   return (
-    <main className="menu-page">
+    <main className={`menu-page ${activeSection === 'search' ? 'is-search-page' : ''}`}>
       <header className="menu-topbar">
         <a href="/" className="menu-home-link" aria-label="Retour à l’accueil"><Logo /></a>
         <div className="menu-topbar-actions">
           <ThemeToggle />
-          <button className="account-fab" type="button" onClick={openAccount} aria-label={user ? 'Modifier mon compte' : 'Se connecter'} title={user ? 'Modifier mon compte' : 'Se connecter'}>
+          <button className="account-fab" type="button" onClick={() => navigate('/user', { viewTransition: true })} aria-label='Modifier mon compte' title='Modifier mon compte'>
             <UserRoundPen size={21} aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      <section className="menu-content" aria-live="polite">
-        <div className="menu-intro">
-          <span className="menu-eyebrow"><span />{section.eyebrow}</span>
-          <h1>{section.title}</h1>
-          <p>{section.description}</p>
-        </div>
-        <article className="menu-section-card">
-          <div className="menu-section-card-icon"><SectionIcon size={24} strokeWidth={1.8} /></div>
-          <span className="menu-card-label">{section.label}</span>
-          <h2>{section.emptyTitle}</h2>
-          <p>{section.emptyDescription}</p>
-          <span className="menu-card-decoration" aria-hidden="true"><ArrowUpRight size={22} /></span>
-        </article>
+      <section key={activeSection} className={`menu-content ${activeSection === 'journal' ? 'is-journal' : ''} ${activeSection === 'daily' ? 'is-daily' : ''} ${activeSection === 'search' ? 'is-search' : ''}`} aria-live="polite">
+        {activeSection === 'search' ? null : activeSection === 'journal' ? (
+          <header className="journal-masthead"><span>Cuist’O · Actualités</span><h1>Le journal</h1></header>
+        ) : (
+          <div className="menu-intro">
+            <span className="menu-eyebrow"><span />{section.eyebrow}</span>
+            <h1>{section.title}</h1>
+            <p>{section.description}</p>
+          </div>
+        )}
+        {activeSection === 'daily' ? (
+          <DailyDishes onOpenRecipe={setActiveRecipe} />
+        ) : activeSection === 'search' ? (
+          <RecipeSearch onOpenRecipe={setActiveRecipe} />
+        ) : activeSection === 'journal' ? (
+          <div className="journal-entries" aria-label="Informations du journal">
+            {journalEntries.map((entry) => (
+              <article className="menu-section-card journal-entry" key={entry.title}>
+                <time className="menu-card-label" dateTime="2026-12-15">{entry.date}</time>
+                <h2>{entry.title}</h2>
+                <p>{entry.description}</p>
+              </article>
+            ))}
+          </div>
+        ) : activeSection === 'favorites' ? (
+          favorites.length ? (
+            <div className="favorite-library">
+              <div className="favorite-filters" aria-label="Filtrer les favoris">
+                <label className="favorite-filter">
+                  <span>Saison</span>
+                  <select value={favoriteSeasonFilter} onChange={(event) => setFavoriteSeasonFilter(event.target.value)}>
+                    <option value="all">Toutes les saisons</option>
+                    {favoriteSeasons.map((season) => <option value={season} key={season}>{season}</option>)}
+                  </select>
+                </label>
+                <label className="favorite-filter">
+                  <span>Profil calorique</span>
+                  <select value={favoriteCalorieFilter} onChange={(event) => setFavoriteCalorieFilter(event.target.value)}>
+                    <option value="all">Tous les profils</option>
+                    {calorieProfiles.map((profile) => <option value={profile.id} key={profile.id}>{profile.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="favorite-recipes-grid" aria-label="Recettes enregistrées">
+                {filteredFavorites.length ? filteredFavorites.map((recipe) => {
+                  const profile = getCalorieProfile(recipe.caloriesPerServing);
+                  return (
+                    <article
+                      className="favorite-recipe-card"
+                      key={recipe.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-haspopup="dialog"
+                      aria-label={`Ouvrir la recette ${recipe.title}`}
+                      onClick={() => setActiveRecipe(recipe)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setActiveRecipe(recipe);
+                        }
+                      }}
+                    >
+                      <span className="favorite-recipe-season"><Heart size={13} fill="currentColor" /> {recipe.season}</span>
+                      <h2>{recipe.title}</h2>
+                      <p>{recipe.description}</p>
+                      <span className="favorite-recipe-meta">{recipe.durationMinutes} min · {recipe.difficulty}</span>
+                      <span className={`calorie-profile-badge is-${profile?.id || 'unknown'}`}>
+                        <span>{profile?.label || 'Profil calorique à compléter'}</span>
+                        {profile && <strong>≈ {recipe.caloriesPerServing} kcal / personne</strong>}
+                      </span>
+                      <EquipmentBadges equipment={recipe.equipment || []} compact />
+                    </article>
+                  );
+                }) : (
+                  <div className="favorite-filter-empty">
+                    <p>Aucune recette ne correspond à ces filtres.</p>
+                    <button type="button" onClick={() => { setFavoriteSeasonFilter('all'); setFavoriteCalorieFilter('all'); }}>Réinitialiser les filtres</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="favorites-empty-state">
+              <span className="menu-section-card-icon"><Heart size={23} /></span>
+              <h2>Votre carnet de recettes commence ici</h2>
+              <p>Enregistrez une recette avec son signet pour la retrouver à tout moment.</p>
+              <button type="button" onClick={() => setActiveSection('daily')}>Découvrir les plats de saison</button>
+            </div>
+          )
+        ) : (
+          <article className="menu-section-card">
+            <div className="menu-section-card-icon"><SectionIcon size={24} strokeWidth={1.8} /></div>
+            <span className="menu-card-label">{section.label}</span>
+            <h2>{section.emptyTitle}</h2>
+            <p>{section.emptyDescription}</p>
+            <span className="menu-card-decoration" aria-hidden="true"><ArrowUpRight size={22} /></span>
+          </article>
+        )}
       </section>
 
       <nav className="main-bottom-nav" aria-label="Menu principal">
@@ -157,26 +234,15 @@ export default function MainMenu() {
         ))}
       </nav>
 
-      {accountOpen && (
-        <div className="account-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setAccountOpen(false); }}>
-          <section className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
-            <div className="account-modal-heading">
-              <span className="account-modal-icon"><UserRoundPen size={21} /></span>
-              <div><h2 id="account-modal-title">Mon compte</h2><p>Modifiez les informations de votre profil.</p></div>
-              <button type="button" className="account-modal-close" onClick={() => setAccountOpen(false)} aria-label="Fermer"><X size={19} /></button>
-            </div>
-            <form onSubmit={saveProfile} className="account-form">
-              <label htmlFor="profile-name">Nom affiché</label>
-              <input id="profile-name" value={profileName} onChange={(event) => setProfileName(event.target.value)} autoComplete="name" required minLength={2} />
-              <label htmlFor="profile-email">Adresse e-mail</label>
-              <input id="profile-email" value={user?.email || ''} readOnly />
-              {profileError && <p className="account-feedback is-error" role="alert"><AlertCircle size={16} />{profileError}</p>}
-              {profileSaved && <p className="account-feedback is-success" role="status"><Check size={16} />Profil mis à jour.</p>}
-              <button className="account-save-button" type="submit" disabled={profileLoading}>{profileLoading ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>
-            </form>
-            <button type="button" className="account-signout-button" onClick={handleSignOut}><LogOut size={17} />Se déconnecter</button>
-          </section>
-        </div>
+      {activeRecipe && (
+        <RecipeDialog
+          key={activeRecipe.id}
+          recipe={activeRecipe}
+          isFavorite={favorites.some((favorite) => favorite.id === activeRecipe.id)}
+          onToggleFavorite={toggleFavorite}
+          onDetailsLoaded={onRecipeDetailsLoaded}
+          onClose={closeRecipe}
+        />
       )}
     </main>
   );

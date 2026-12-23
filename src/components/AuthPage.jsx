@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  ChefHat,
   CheckCircle,
   Eye,
   EyeOff,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggle from './ThemeToggle';
+import BrandMark from './BrandMark';
 
 const authImages = [
   'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=1600&q=85',
@@ -48,6 +48,8 @@ export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const [mode, setMode] = useState(initialMode);
+  const [isSwitchingMode, setIsSwitchingMode] = useState(false);
+  const [switchDirection, setSwitchDirection] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -55,6 +57,7 @@ export default function AuthPage() {
   const [success, setSuccess] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const modeSwitchTimer = useRef(null);
 
   useEffect(() => {
     const urlMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
@@ -67,20 +70,35 @@ export default function AuthPage() {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       setCurrentImageIndex((index) => (index + 1) % authImages.length);
     }, 6000);
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => () => window.clearTimeout(modeSwitchTimer.current), []);
+
   const changeMode = (nextMode) => {
-    if (nextMode === mode) return;
-    setMode(nextMode);
-    setSearchParams({ mode: nextMode });
-    setError('');
-    setSuccess('');
-    setFieldErrors({});
-    setShowPassword(false);
-    setShowConfirmPassword(false);
+    if (nextMode === mode || isSwitchingMode) return;
+    const direction = nextMode === 'signin' ? 'left' : 'right';
+    const finishSwitch = () => {
+      setMode(nextMode);
+      setIsSwitchingMode(false);
+      setSearchParams({ mode: nextMode });
+      setError('');
+      setSuccess('');
+      setFieldErrors({});
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+    };
+
+    setSwitchDirection(direction);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finishSwitch();
+      return;
+    }
+    setIsSwitchingMode(true);
+    modeSwitchTimer.current = window.setTimeout(finishSwitch, 220);
   };
 
   const handleSubmit = async (event) => {
@@ -146,7 +164,7 @@ export default function AuthPage() {
         ))}
         <div className="auth-visual-shade" />
         <a className="auth-wordmark" href="/" aria-label="Cuist'O, accueil">
-          <span className="auth-wordmark-icon"><ChefHat size={22} /></span>
+          <span className="auth-wordmark-icon"><BrandMark className="auth-brand-symbol" /></span>
           <span>Cuist'<b>O</b></span>
         </a>
         <div className="auth-visual-copy">
@@ -166,14 +184,18 @@ export default function AuthPage() {
         </div>
 
         <div className={`auth-card auth-card-redesigned is-${mode}`}>
-          <div className="auth-mobile-brand"><ChefHat size={20} /> Cuist'<b>O</b></div>
+          <div className="auth-mobile-brand"><BrandMark className="auth-mobile-symbol" /> Cuist'<b>O</b></div>
           <div className="auth-mode-switch" role="tablist" aria-label="Mode d’authentification">
-            <button type="button" role="tab" aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => changeMode('signin')}>Connexion</button>
-            <button type="button" role="tab" aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => changeMode('signup')}>Inscription</button>
+            <button type="button" role="tab" disabled={isSwitchingMode} aria-selected={mode === 'signin'} className={mode === 'signin' ? 'is-active' : ''} onClick={() => changeMode('signin')}>Connexion</button>
+            <button type="button" role="tab" disabled={isSwitchingMode} aria-selected={mode === 'signup'} className={mode === 'signup' ? 'is-active' : ''} onClick={() => changeMode('signup')}>Inscription</button>
           </div>
 
+          <div
+            className={`auth-mode-content ${isSwitchingMode ? `is-exiting-${switchDirection}` : switchDirection ? `is-entering-from-${switchDirection === 'left' ? 'right' : 'left'}` : ''}`.trim()}
+            aria-busy={isSwitchingMode}
+          >
           <div className="auth-card-heading">
-            <span className="auth-card-icon">{mode === 'signup' ? <ChefHat size={23} /> : <LockKeyhole size={21} />}</span>
+            <span className="auth-card-icon">{mode === 'signup' ? <BrandMark className="auth-card-brand-symbol" /> : <LockKeyhole size={21} />}</span>
             <div>
               <h2>{mode === 'signup' ? 'Bienvenue chez Cuist’O' : 'Ravi de vous revoir'}</h2>
               <p>{mode === 'signup' ? 'Créez votre compte pour vous lancer.' : 'Connectez-vous pour retrouver votre cuisine.'}</p>
@@ -289,7 +311,7 @@ export default function AuthPage() {
             )}
 
             <button type="submit" className="auth-submit-btn auth-submit-redesigned" disabled={isLoading}>
-              {isLoading ? <span className="auth-loading-spinner" aria-hidden="true" /> : <span>{mode === 'signup' ? 'Créer mon compte' : 'Se connecter'}</span>}
+              {isLoading ? <BrandMark className="auth-loading-mark" /> : <span>{mode === 'signup' ? 'Créer mon compte' : 'Se connecter'}</span>}
               {!isLoading && <ArrowRight size={18} aria-hidden="true" />}
               {isLoading && <span>{mode === 'signup' ? 'Création du compte…' : 'Connexion…'}</span>}
             </button>
@@ -297,11 +319,12 @@ export default function AuthPage() {
 
           <p className="auth-switch-copy">
             {mode === 'signup' ? 'Vous avez déjà un compte ?' : 'Nouveau sur Cuist’O ?'}{' '}
-            <button type="button" onClick={() => changeMode(mode === 'signup' ? 'signin' : 'signup')}>
+            <button type="button" disabled={isSwitchingMode} onClick={() => changeMode(mode === 'signup' ? 'signin' : 'signup')}>
               {mode === 'signup' ? 'Se connecter' : 'Créer un compte'}
             </button>
           </p>
           <p className="auth-privacy-note">Vos informations restent privées et sécurisées.</p>
+          </div>
         </div>
         <p className="auth-panel-footer">© 2026 Cuist’O · Fait pour les gourmets</p>
       </section>

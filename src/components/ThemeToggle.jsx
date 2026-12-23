@@ -8,14 +8,16 @@ export default function ThemeToggle({ className = '' }) {
   return (
     <button
       type="button"
-      className={`theme-toggle ${className}`.trim()}
+      className={`theme-toggle ${isDark ? 'is-dark' : 'is-light'} ${className}`.trim()}
       onClick={toggleTheme}
       aria-label={label}
       aria-pressed={isDark}
       title={label}
     >
-      <span className="theme-toggle-icon" aria-hidden="true">
-        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      <span className="theme-toggle-track" aria-hidden="true">
+        <span className="theme-toggle-thumb">
+          {isDark ? <Moon size={14} /> : <Sun size={14} />}
+        </span>
       </span>
       <span className="theme-toggle-text">{isDark ? 'Clair' : 'Sombre'}</span>
     </button>

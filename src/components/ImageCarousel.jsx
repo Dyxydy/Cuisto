@@ -27,10 +27,11 @@ export default function ImageCarousel() {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (isHovered || document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       setCurrentIndex((index) => (index + 1) % images.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isHovered]);
 
   const showSlide = (direction) => {
     setCurrentIndex((index) => (index + direction + images.length) % images.length);
@@ -49,8 +50,8 @@ export default function ImageCarousel() {
       ))}
       <div className="carousel-shade" />
       <div className="carousel-caption">
-        <blockquote className="font-serif-title mb-2">{images[currentIndex].quote}</blockquote>
-        <span className="carousel-author">{images[currentIndex].author}</span>
+        <blockquote key={currentIndex} className="font-serif-title mb-2">{images[currentIndex].quote}</blockquote>
+        <span key={`author-${currentIndex}`} className="carousel-author">{images[currentIndex].author}</span>
       </div>
       <button
         className="carousel-arrow carousel-prev"
