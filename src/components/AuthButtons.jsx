@@ -1,5 +1,5 @@
 import { useAuth } from '../context/AuthContext';
-import { ChefHat, Mail, User as UserIcon, LogOut } from 'lucide-react';
+import { ArrowRight, ChefHat, Mail, User as UserIcon, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const AuthButtons = () => {
@@ -30,22 +30,27 @@ const AuthButtons = () => {
   }
 
   return (
-    <div className="d-flex flex-column flex-sm-row gap-3 w-100 max-w-md">
-      <button
-        onClick={() => navigate('/auth?mode=signup')}
-        className="btn-cta-primary py-3 px-4 rounded-4 flex-grow-1 d-flex align-items-center justify-content-center gap-2"
-        type="button"
-      >
-        <ChefHat className="w-5 h-5" />
-        <span>Créer un compte</span>
-      </button>
-      <button
-        onClick={() => navigate('/auth?mode=signin')}
-        className="btn-cta-secondary py-3 px-4 rounded-4 flex-grow-1 d-flex align-items-center justify-content-center gap-2"
-        type="button"
-      >
-        <Mail className="w-5 h-5" />
-        <span>Se connecter</span>
+    <div className="auth-entry-actions d-flex flex-column w-100 max-w-md">
+      <div className="d-flex flex-column flex-sm-row gap-3 w-100">
+        <button
+          onClick={() => navigate('/auth?mode=signup')}
+          className="btn-cta-primary py-3 px-4 rounded-4 flex-grow-1 d-flex align-items-center justify-content-center gap-2"
+          type="button"
+        >
+          <ChefHat className="w-5 h-5" />
+          <span>Créer un compte</span>
+        </button>
+        <button
+          onClick={() => navigate('/auth?mode=signin')}
+          className="btn-cta-secondary py-3 px-4 rounded-4 flex-grow-1 d-flex align-items-center justify-content-center gap-2"
+          type="button"
+        >
+          <Mail className="w-5 h-5" />
+          <span>Se connecter</span>
+        </button>
+      </div>
+      <button className="btn-guest-entry" type="button" onClick={() => navigate('/menu')}>
+        Continuer sans compte <ArrowRight size={16} aria-hidden="true" />
       </button>
     </div>
   );

@@ -399,6 +399,23 @@ body {
   transform: translateY(-1px);
 }
 .btn-cta-secondary:active { transform: translateY(0); }
+.btn-guest-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: .45rem;
+  margin-top: .85rem;
+  padding: .5rem .75rem;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.btn-guest-entry:hover, .btn-guest-entry:focus-visible { color: var(--accent); }
+.btn-guest-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: .4rem; }
 
 .auth-user-card {
   background: var(--surface);
@@ -1543,7 +1560,7 @@ button:not(.main-nav-item) { isolation: isolate; }
 button:not(.main-nav-item):not(.auth-field-toggle):not(.account-fab):not(.footer-fab):not(.carousel-arrow) {
   position: relative;
 }
-button:not(.main-nav-item):not(.btn-cta-primary):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button)::before {
+button:not(.main-nav-item):not(.btn-cta-primary):not(.btn-guest-entry):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button)::before {
   position: absolute;
   z-index: -1;
   inset: 1px;
@@ -1556,8 +1573,8 @@ button:not(.main-nav-item):not(.btn-cta-primary):not(.auth-submit-btn):not(.auth
   pointer-events: none;
   transition: background-position 760ms cubic-bezier(.22,1,.36,1), opacity 180ms ease;
 }
-button:not(.main-nav-item):not(.btn-cta-primary):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button):not(:disabled):hover::before,
-button:not(.main-nav-item):not(.btn-cta-primary):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button):focus-visible::before {
+button:not(.main-nav-item):not(.btn-cta-primary):not(.btn-guest-entry):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button):not(:disabled):hover::before,
+button:not(.main-nav-item):not(.btn-cta-primary):not(.btn-guest-entry):not(.auth-submit-btn):not(.auth-submit-redesigned):not(.account-save-button):focus-visible::before {
   opacity: .58;
   background-position: 0% 50%;
 }
