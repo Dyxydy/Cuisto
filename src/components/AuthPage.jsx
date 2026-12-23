@@ -53,6 +53,7 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [stayAfterSignup, setStayAfterSignup] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -65,8 +66,8 @@ export default function AuthPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (user) navigate('/menu', { replace: true });
-  }, [user, navigate]);
+    if (user && !stayAfterSignup) navigate('/menu', { replace: true });
+  }, [user, stayAfterSignup, navigate]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -133,13 +134,15 @@ export default function AuthPage() {
     try {
       if (mode === 'signup') {
         const fullName = String(values.get('full_name')).trim();
+        setStayAfterSignup(true);
         await signUp(email, password, fullName);
-        setSuccess('Votre compte est créé. Vous allez être redirigé…');
+        setSuccess('Compte créé. Consultez votre e-mail pour confirmer votre adresse, puis connectez-vous ici.');
       } else {
+        setStayAfterSignup(false);
         await signIn(email, password);
         setSuccess('Connexion réussie. Vous allez être redirigé…');
+        window.setTimeout(() => navigate('/menu', { replace: true }), 700);
       }
-      window.setTimeout(() => navigate('/menu', { replace: true }), 700);
     } catch (submitError) {
       setError(submitError.message || 'Une erreur est survenue. Réessayez.');
     } finally {
@@ -147,7 +150,7 @@ export default function AuthPage() {
     }
   };
 
-  if (user) return null;
+  if (user && !stayAfterSignup) return null;
 
   return (
     <main className="auth-page">
