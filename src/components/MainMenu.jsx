@@ -176,7 +176,7 @@ export default function MainMenu() {
             <div className="favorites-empty-state">
               <span className="menu-section-card-icon"><Heart size={23} /></span>
               <h2>Connectez-vous pour vos favoris</h2>
-              <p>CrÃ©ez un compte ou connectez-vous pour enregistrer vos recettes prÃ©fÃ©rÃ©es.</p>
+              <p>Créez un compte ou connectez-vous pour enregistrer vos recettes préférées.</p>
               <button type="button" onClick={() => navigate('/auth?mode=signin')}>Se connecter</button>
             </div>
           ) : favorites.length ? (
