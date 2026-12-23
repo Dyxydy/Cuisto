@@ -1345,6 +1345,7 @@ body {
   }
   .main-nav-item { width: 100%; min-height: 3.7rem; flex-direction: row; align-items: center; justify-content: flex-start; gap: .75rem; padding: .55rem .7rem; font-size: .72rem; text-align: left; }
   .main-nav-item svg { flex: 0 0 auto; }
+  .main-nav-item span { display: block; flex: 1 1 auto; max-width: none; opacity: 1; visibility: visible; color: inherit; white-space: nowrap; }
   .main-nav-item.is-active::before { top: 50%; left: -.5rem; width: 2px; height: 1.25rem; transform: translateY(-50%); }
   .menu-page.has-welcome-screen > .main-bottom-nav { animation-name: menuWelcomeSidebar; }
 }
