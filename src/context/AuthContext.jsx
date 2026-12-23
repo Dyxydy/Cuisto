@@ -40,6 +40,7 @@ export const AuthProvider = ({ children }) => {
       password,
       options: {
         data: { full_name: name },
+        emailRedirectTo: new URL('/auth?mode=signin', window.location.origin).toString(),
       },
     });
     if (error) throw error;
