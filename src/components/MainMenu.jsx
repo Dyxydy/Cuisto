@@ -115,7 +115,11 @@ export default function MainMenu() {
     setFavorites(updatedFavorites);
   }, [favorites, user]);
 
-  const openAccount = () => navigate(user ? '/user' : '/auth?mode=signin', user ? { viewTransition: true } : undefined);
+  const openAccount = () => {
+    if (authLoading) return;
+    if (user) navigate('/user', { viewTransition: true });
+    else navigate('/auth?mode=signin');
+  };
   const profileName = typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
   const greetingName = profileName || user?.email?.split('@')[0] || 'chef';
 
@@ -141,7 +145,7 @@ export default function MainMenu() {
         <a href="/" className="menu-home-link" aria-label="Retour à l’accueil"><Logo /></a>
         <div className="menu-topbar-actions">
           <ThemeToggle />
-          <button className="account-fab" type="button" onClick={openAccount} aria-label={user ? 'Modifier mon profil' : 'Se connecter'} title={user ? 'Modifier mon profil' : 'Se connecter'}>
+          <button className="account-fab" type="button" onClick={openAccount} disabled={authLoading} aria-label={authLoading ? 'Chargement du compte' : user ? 'Modifier mon profil' : 'Se connecter'} title={authLoading ? 'Chargement du compte' : user ? 'Modifier mon profil' : 'Se connecter'}>
             {user ? <UserRoundPen size={21} aria-hidden="true" /> : <DoorOpen size={21} aria-hidden="true" />}
           </button>
         </div>
