@@ -4,8 +4,8 @@ import {
   ArrowUpRight,
   BookOpenText,
   ChefHat,
+  DoorOpen,
   Heart,
-  LogIn,
   Search,
   UserRoundPen,
 } from 'lucide-react';
@@ -142,7 +142,7 @@ export default function MainMenu() {
         <div className="menu-topbar-actions">
           <ThemeToggle />
           <button className="account-fab" type="button" onClick={openAccount} aria-label={user ? 'Modifier mon profil' : 'Se connecter'} title={user ? 'Modifier mon profil' : 'Se connecter'}>
-            {user ? <UserRoundPen size={21} aria-hidden="true" /> : <LogIn size={21} aria-hidden="true" />}
+            {user ? <UserRoundPen size={21} aria-hidden="true" /> : <DoorOpen size={21} aria-hidden="true" />}
           </button>
         </div>
       </header>
