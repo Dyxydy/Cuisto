@@ -51,7 +51,7 @@ export async function generateSeasonalDishes() {
     throw new Error(details?.error || error.message || 'Impossible de générer les plats du jour.');
   }
   if (!Array.isArray(data?.dishes) || data.dishes.length !== 3) {
-    throw new Error('La génération n’a pas renvoyé trois plats valides.');
+    throw new Error('Veuillez réessayer');
   }
 
   return { season, dishes: data.dishes };
