@@ -17,20 +17,27 @@ function normalizedWords(value = '') {
   return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || [];
 }
 
-function imageMatchScore(imageTitle, description, dishTitle) {
-  const query = [...new Set(normalizedWords(dishTitle).filter((word) => word.length > 2 && !imageSearchStopWords.has(word)))];
+function imageMatchScore(imageTitle, description, dish) {
+  const relevantWords = (value) => [...new Set(normalizedWords(value).filter((word) => word.length > 2 && !imageSearchStopWords.has(word)))];
+  const dishTitleWords = relevantWords(dish.title);
+  const photoWords = relevantWords(dish.imageQuery || '');
+  const ingredientWords = relevantWords((dish.ingredients || []).join(' '));
+  const query = [...new Set([...dishTitleWords, ...photoWords, ...ingredientWords])];
   if (!query.length) return 0;
-  const titleWords = new Set(normalizedWords(imageTitle));
+  const imageTitleWords = new Set(normalizedWords(imageTitle));
   const descriptionWords = new Set(normalizedWords(description));
-  const titleMatches = query.filter((word) => titleWords.has(word)).length;
+  const titleMatches = dishTitleWords.filter((word) => imageTitleWords.has(word)).length;
+  const photoMatches = photoWords.filter((word) => imageTitleWords.has(word)).length;
+  const ingredientMatches = ingredientWords.filter((word) => imageTitleWords.has(word)).length;
   const descriptionMatches = query.filter((word) => descriptionWords.has(word)).length;
-  const normalizedTitle = normalizedWords(dishTitle).join(' ');
-  const normalizedImageTitle = normalizedWords(imageTitle).join(' ');
-  const exactPhraseBonus = normalizedImageTitle.includes(normalizedTitle) ? 2 : 0;
-  return (titleMatches * 3 + descriptionMatches) / query.length + exactPhraseBonus;
+  const totalWeight = dishTitleWords.length * 3 + photoWords.length * 2 + ingredientWords.length;
+  const normalizedTitle = normalizedWords(dish.title).join(' ');
+  const normalizedImageTitle = [...imageTitleWords].join(' ');
+  const exactPhraseBonus = normalizedTitle && normalizedImageTitle.includes(normalizedTitle) ? 1 : 0;
+  return totalWeight ? (titleMatches * 3 + photoMatches * 2 + ingredientMatches + descriptionMatches * 0.3) / totalWeight + exactPhraseBonus : 0;
 }
 
-async function findRestCommonsImage(searchQuery, signal) {
+async function findRestCommonsImage(searchQuery, dish, signal) {
   const searchParams = new URLSearchParams({ q: searchQuery, limit: '8' });
   const searchResponse = await fetch(`https://commons.wikimedia.org/w/rest.php/v1/search/page?${searchParams}`, { signal });
   if (!searchResponse.ok) return null;
@@ -38,72 +45,92 @@ async function findRestCommonsImage(searchQuery, signal) {
 
   const candidates = (searchData.pages || [])
     .filter((result) => result.key?.startsWith('File:') && /^image\//i.test(result.thumbnail?.mimetype || '') && !/logo|icon|illustration|diagram|clipart|map/i.test(result.title || ''))
-    .map((result) => ({ result, score: imageMatchScore(result.title, plainMetadata(result.excerpt || ''), searchQuery) }))
-    .sort((a, b) => b.score - a.score);
+    .map((result) => ({ result, score: imageMatchScore(result.title, plainMetadata(result.excerpt || ''), dish) }))
+    .filter((candidate) => candidate.score > 0.08)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
 
-  for (const { result } of candidates) {
+  const files = await Promise.all(candidates.map(async ({ result, score }) => {
     const fileResponse = await fetch(`https://commons.wikimedia.org/w/rest.php/v1/file/${encodeURIComponent(result.key)}`, { signal });
-    if (!fileResponse.ok) continue;
+    if (!fileResponse.ok) return null;
     const file = await fileResponse.json();
-    if (file.preferred?.mediatype !== 'BITMAP' || !file.preferred?.url) continue;
+    if (file.preferred?.mediatype !== 'BITMAP' || !file.preferred?.url) return null;
     return {
       src: file.preferred.url,
       page: file.file_description_url?.startsWith('//') ? `https:${file.file_description_url}` : file.file_description_url,
       credit: 'Wikimedia Commons · attribution et licence',
+      score,
     };
+  }));
+  const bestFile = files
+    .filter((file) => file !== null)
+    .sort((a, b) => b.score - a.score)[0];
+  if (bestFile) {
+    const { score: _score, ...image } = bestFile;
+    return image;
   }
   return null;
 }
 
 async function findDishImage(dish, signal) {
-  const searchQuery = dish.title;
-  const params = new URLSearchParams({
-    action: 'query',
-    generator: 'search',
-    gsrsearch: `${searchQuery} filetype:bitmap`,
-    gsrnamespace: '6',
-    gsrlimit: '8',
-    prop: 'imageinfo',
-    iiprop: 'url|mime|extmetadata',
-    iiurlwidth: '900',
-    iiextmetadatafilter: 'LicenseShortName|Artist|ImageDescription',
-    format: 'json',
-    origin: '*',
-  });
-  let pages = [];
-  try {
-    const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal });
-    if (response.ok) {
-      const data = await response.json();
-      pages = Object.values(data.query?.pages || {});
+  const ingredients = Array.isArray(dish.ingredients) ? dish.ingredients.slice(0, 3).join(' ') : '';
+  const queries = [...new Set([dish.imageQuery, dish.title, `${dish.title} ${ingredients}`]
+    .filter((query) => typeof query === 'string' && query.trim())
+    .map((query) => query.trim()))];
+
+  for (const searchQuery of queries) {
+    const params = new URLSearchParams({
+      action: 'query',
+      generator: 'search',
+      gsrsearch: `${searchQuery} filetype:bitmap`,
+      gsrnamespace: '6',
+      gsrlimit: '8',
+      prop: 'imageinfo',
+      iiprop: 'url|mime|extmetadata',
+      iiurlwidth: '900',
+      iiextmetadatafilter: 'LicenseShortName|Artist|ImageDescription',
+      format: 'json',
+      origin: '*',
+    });
+
+    try {
+      const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal });
+      if (response.ok) {
+        const data = await response.json();
+        const pages = Object.values(data.query?.pages || {});
+        const candidates = pages.flatMap((page) => {
+          const info = page.imageinfo?.[0];
+          if (!info?.thumburl || !/^image\/(jpeg|png|webp)$/i.test(info.mime || '') || /logo|icon|illustration|diagram|clipart|map/i.test(page.title || '')) return [];
+          const description = plainMetadata(info.extmetadata?.ImageDescription?.value || '');
+          const score = imageMatchScore(page.title, description, dish);
+          if (score <= 0.08) return [];
+          return [{ page, info, score }];
+        }).sort((a, b) => b.score - a.score);
+
+        if (candidates.length) {
+          const { page, info } = candidates[0];
+          const license = plainMetadata(info.extmetadata?.LicenseShortName?.value || '');
+          const artist = plainMetadata(info.extmetadata?.Artist?.value || '').slice(0, 90);
+          return {
+            src: info.thumburl,
+            page: info.descriptionurl,
+            credit: [artist, license].filter(Boolean).join(' · ') || 'Wikimedia Commons',
+          };
+        }
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
     }
-  } catch (error) {
-    if (signal.aborted) throw error;
+
   }
 
-  const candidates = pages.flatMap((page) => {
-    const info = page.imageinfo?.[0];
-    if (!info?.thumburl || !/^image\/(jpeg|png|webp)$/i.test(info.mime || '') || /logo|icon|illustration|diagram|clipart|map/i.test(page.title || '')) return [];
-    const description = plainMetadata(info.extmetadata?.ImageDescription?.value || '');
-    return [{ page, info, score: imageMatchScore(page.title, description, dish.title) }];
-  }).sort((a, b) => b.score - a.score);
-
-  for (const { page, info } of candidates) {
-    const license = plainMetadata(info.extmetadata?.LicenseShortName?.value || '');
-    const artist = plainMetadata(info.extmetadata?.Artist?.value || '').slice(0, 90);
-    return {
-      src: info.thumburl,
-      page: info.descriptionurl,
-      credit: [artist, license].filter(Boolean).join(' · ') || 'Wikimedia Commons',
-    };
-  }
-
-  try {
-    return await findRestCommonsImage(searchQuery, signal);
-  } catch (error) {
-    if (signal.aborted) throw error;
-  }
-  return null;
+  const fallbackImages = await Promise.all(queries.slice(0, 2).map((searchQuery) =>
+    findRestCommonsImage(searchQuery, dish, signal).catch((error) => {
+      if (signal.aborted) throw error;
+      return null;
+    })
+  ));
+  return fallbackImages.find(Boolean) || null;
 }
 
 export function DishPhoto({ dish }) {
@@ -129,7 +156,7 @@ export function DishPhoto({ dish }) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [dish.title, dish.ingredients]);
+  }, [dish.title, dish.ingredients, dish.imageQuery]);
 
   return (
     <div className={`daily-dish-photo ${failed ? 'is-fallback' : ''}`}>
