@@ -113,8 +113,10 @@ export default function AuthPage() {
 
     if (mode === 'signup') {
       const fullName = String(values.get('full_name') || '').trim();
+      const gender = String(values.get('gender') || '');
       const confirmPassword = String(values.get('confirm_password') || '');
       if (fullName.length < 2) nextErrors.full_name = 'Indiquez votre nom (2 caractères minimum).';
+      if (!['femme', 'homme'].includes(gender)) nextErrors.gender = 'Choisissez Fille ou Garçon.';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = 'Saisissez une adresse e-mail valide.';
       if (password.length < 8) nextErrors.password = 'Le mot de passe doit contenir au moins 8 caractères.';
       if (confirmPassword !== password) nextErrors.confirm_password = 'Les mots de passe ne correspondent pas.';
@@ -134,8 +136,9 @@ export default function AuthPage() {
     try {
       if (mode === 'signup') {
         const fullName = String(values.get('full_name')).trim();
+        const gender = String(values.get('gender'));
         setStayAfterSignup(true);
-        await signUp(email, password, fullName);
+        await signUp(email, password, fullName, gender);
         setSuccess('Compte créé. Consultez votre e-mail pour confirmer votre adresse, puis connectez-vous ici.');
       } else {
         setStayAfterSignup(false);
@@ -220,6 +223,24 @@ export default function AuthPage() {
                 disabled={isLoading}
                 error={fieldErrors.full_name}
               />
+            )}
+
+            {mode === 'signup' && (
+              <AuthField id="auth-gender" name="gender" label="Sexe" icon={UserRound} error={fieldErrors.gender}>
+                <select
+                  id="auth-gender"
+                  name="gender"
+                  className="auth-field-input"
+                  defaultValue=""
+                  disabled={isLoading}
+                  aria-invalid={Boolean(fieldErrors.gender)}
+                  aria-describedby={fieldErrors.gender ? 'auth-gender-error' : undefined}
+                >
+                  <option value="" disabled>Choisissez une option</option>
+                  <option value="femme">Fille</option>
+                  <option value="homme">Garçon</option>
+                </select>
+              </AuthField>
             )}
 
             <AuthField

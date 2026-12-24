@@ -33,13 +33,13 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Inscription
-  const signUp = async (email, password, name) => {
+  const signUp = async (email, password, name, gender) => {
     if (!isSupabaseConfigured) throw new Error('Le service d’authentification Supabase n’est pas configuré.');
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name },
+        data: { full_name: name, gender },
         emailRedirectTo: new URL('/auth?mode=signin', window.location.origin).toString(),
       },
     });

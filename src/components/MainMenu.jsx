@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -35,7 +35,7 @@ const sections = [
     icon: ChefHat,
     eyebrow: 'L’INSPIRATION DU JOUR',
     title: 'Et si on se régalait ?',
-    description: 'Trois idées de plats de saison, imaginées par l’IA pour varier les plaisirs.',
+    description: 'Trois idées de plats de saison, imaginées par Cuist\u0027o pour varier les plaisirs.',
     emptyTitle: 'Trois idées de saison',
     emptyDescription: 'Des plats inspirés des produits de saison.',
   },
@@ -65,7 +65,14 @@ const journalEntries = [
   {
     title: 'Lancement du site',
     date: '15/12/26',
+    dateTime: '2026-12-15',
     description: 'Cuist’O ouvre ses portes : découvrez un nouvel espace pour trouver des idées de recettes, garder vos favoris et suivre vos inspirations culinaires.',
+  },
+  {
+    title: 'Découverte au grand public',
+    date: '25/12/2026',
+    dateTime: '2026-12-25',
+    description: 'Cuist’O est désormais accessible au grand public. Explorez les recettes, trouvez l’inspiration et composez vos menus au quotidien.',
   },
 ];
 
@@ -169,7 +176,7 @@ export default function MainMenu() {
           <div className="journal-entries" aria-label="Informations du journal">
             {journalEntries.map((entry) => (
               <article className="menu-section-card journal-entry" key={entry.title}>
-                <time className="menu-card-label" dateTime="2026-12-15">{entry.date}</time>
+                <time className="menu-card-label" dateTime={entry.dateTime}>{entry.date}</time>
                 <h2>{entry.title}</h2>
                 <p>{entry.description}</p>
               </article>
@@ -286,3 +293,4 @@ export default function MainMenu() {
     </main>
   );
 }
+

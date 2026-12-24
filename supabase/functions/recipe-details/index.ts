@@ -1,4 +1,4 @@
-const corsHeaders = {
+﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -14,7 +14,7 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return jsonResponse({ error: 'Méthode non autorisée.' }, 405);
 
   const apiKey = Deno.env.get('GROQ_API_KEY');
-  if (!apiKey) return jsonResponse({ error: 'La clé Groq n’est pas configurée côté serveur.' }, 503);
+  if (!apiKey) return jsonResponse({ error: 'La clé Cuist\u0027o n’est pas configurée côté serveur.' }, 503);
 
   let payload: unknown;
   try {
@@ -81,13 +81,13 @@ Deno.serve(async (request) => {
 
     if (!groqResponse.ok) {
       return jsonResponse({ error: groqResponse.status === 429
-        ? 'La limite de requêtes Groq est atteinte. Réessaie dans un instant.'
-        : 'Groq n’a pas pu préparer cette recette.' }, groqResponse.status === 429 ? 429 : 502);
+        ? 'La limite de requêtes Cuist\u0027o est atteinte. Réessaie dans un instant.'
+        : 'Cuist\u0027o n’a pas pu préparer cette recette.' }, groqResponse.status === 429 ? 429 : 502);
     }
 
     const result = await groqResponse.json();
     const content = result.choices?.[0]?.message?.content;
-    if (typeof content !== 'string') return jsonResponse({ error: 'La réponse de Groq est invalide.' }, 502);
+    if (typeof content !== 'string') return jsonResponse({ error: 'La réponse de Cuist\u0027o est invalide.' }, 502);
     const firstBrace = content.indexOf('{');
     const lastBrace = content.lastIndexOf('}');
     if (firstBrace < 0 || lastBrace <= firstBrace) return jsonResponse({ error: 'La recette générée est invalide.' }, 502);
@@ -129,3 +129,4 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'La recette est momentanément indisponible.' }, 502);
   }
 });
+

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Bookmark, BookmarkCheck, ChefHat, Clock3, LoaderCircle, LogIn, UsersRound, X } from 'lucide-react';
 import { generateRecipeDetails } from '../lib/aiClient';
@@ -131,7 +131,7 @@ export default function RecipeDialog({ recipe, isFavorite, onToggleFavorite, onD
               </div>
             </div>
 
-            {loading && <p className="recipe-dialog-loading"><LoaderCircle className="is-spinning" size={18} /> L’IA prépare les quantités et les étapes…</p>}
+            {loading && <p className="recipe-dialog-loading"><LoaderCircle className="is-spinning" size={18} /> Cuist&apos;o prépare les quantités et les étapes…</p>}
             {error && !loading && (
               <div className="recipe-dialog-error" role="alert">
                 <AlertCircle size={18} /><span>{error}</span>
@@ -171,3 +171,4 @@ export default function RecipeDialog({ recipe, isFavorite, onToggleFavorite, onD
     </div>
   );
 }
+

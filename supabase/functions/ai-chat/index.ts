@@ -1,4 +1,4 @@
-const corsHeaders = {
+﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -14,7 +14,7 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return jsonResponse({ error: 'Méthode non autorisée.' }, 405);
 
   const apiKey = Deno.env.get('GROQ_API_KEY');
-  if (!apiKey) return jsonResponse({ error: 'La clé Groq n’est pas configurée côté serveur.' }, 503);
+  if (!apiKey) return jsonResponse({ error: 'La clé Cuist\u0027o n’est pas configurée côté serveur.' }, 503);
 
   let payload: unknown;
   try {
@@ -68,17 +68,18 @@ Deno.serve(async (request) => {
 
     if (!groqResponse.ok) {
       const status = groqResponse.status === 429 ? 429 : 502;
-      return jsonResponse({ error: 'Groq n’a pas pu traiter la demande.' }, status);
+      return jsonResponse({ error: 'Cuist\u0027o n’a pas pu traiter la demande.' }, status);
     }
 
     const result = await groqResponse.json();
     const reply = result.choices?.[0]?.message?.content;
     if (typeof reply !== 'string' || !reply.trim()) {
-      return jsonResponse({ error: 'Groq a renvoyé une réponse vide.' }, 502);
+      return jsonResponse({ error: 'Cuist\u0027o a renvoyé une réponse vide.' }, 502);
     }
 
     return jsonResponse({ reply: reply.trim() });
   } catch {
-    return jsonResponse({ error: 'Le service Groq est momentanément indisponible.' }, 502);
+    return jsonResponse({ error: 'Le service Cuist\u0027o est momentanément indisponible.' }, 502);
   }
 });
+

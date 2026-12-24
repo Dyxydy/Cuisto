@@ -1,9 +1,9 @@
-import { isSupabaseConfigured, supabase } from './supabase';
+﻿import { isSupabaseConfigured, supabase } from './supabase';
 
 /** Send chat history to the server-side Groq proxy. The API key never reaches the browser. */
 export async function sendAiMessages(messages) {
   if (!isSupabaseConfigured) {
-    throw new Error('Configure Supabase avant de connecter l’assistant IA.');
+    throw new Error('Configure Supabase avant de connecter l’assistant Cuist\u0027o.');
   }
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -14,9 +14,9 @@ export async function sendAiMessages(messages) {
     body: { messages },
   });
 
-  if (error) throw new Error(error.message || 'Impossible de contacter l’assistant IA.');
+  if (error) throw new Error(error.message || 'Impossible de contacter l’assistant Cuist\u0027o.');
   if (typeof data?.reply !== 'string') {
-    throw new Error('La réponse de l’assistant IA est invalide.');
+    throw new Error('La réponse de l’assistant Cuist\u0027o est invalide.');
   }
 
   return data.reply;
@@ -44,7 +44,7 @@ export async function generateSeasonalDishes() {
   });
 
   if (error?.name === 'FunctionsFetchError') {
-    throw new Error('La fonction IA seasonal-dishes est injoignable. Vérifie que cette fonction est déployée sur le projet Supabase indiqué dans .env, puis recharge le site.');
+    throw new Error('La fonction Cuist\u0027o seasonal-dishes est injoignable. Vérifie que cette fonction est déployée sur le projet Supabase indiqué dans .env, puis recharge le site.');
   }
   if (error) {
     const details = await error.context?.json?.().catch?.(() => null);
@@ -66,7 +66,7 @@ export async function generateRecipes(preferences) {
     body: preferences,
   });
   if (error?.name === 'FunctionsFetchError') {
-    throw new Error('La fonction IA generate-recipes est injoignable. Vérifie qu’elle est déployée sur le projet Supabase.');
+    throw new Error('La fonction Cuist\u0027o generate-recipes est injoignable. Vérifie qu’elle est déployée sur le projet Supabase.');
   }
   if (error) {
     const details = await error.context?.json?.().catch?.(() => null);
@@ -111,3 +111,4 @@ export async function generateRecipeDetails(dish) {
 
   return data;
 }
+

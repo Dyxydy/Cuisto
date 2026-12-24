@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ChefHat, Clock3, Leaf, RefreshCw } from 'lucide-react';
 import { generateSeasonalDishes } from '../lib/aiClient';
 import BrandLoader from './BrandLoader';
@@ -224,7 +224,7 @@ export default function DailyDishes({ onOpenRecipe }) {
 
       {loading && (
         <>
-          <p className="daily-dishes-loading"><BrandLoader label="Génération des plats de saison" /> L’IA imagine trois plats de saison…</p>
+          <p className="daily-dishes-loading"><BrandLoader label="Génération des plats de saison" /> Cuist&apos;o imagine trois plats de saison…</p>
           <div className="daily-dishes-grid" aria-hidden="true">
             {loadingCards.map((card) => <div className="daily-dish-skeleton" key={card}><span /><span /><span /><span /></div>)}
           </div>
@@ -295,3 +295,4 @@ export default function DailyDishes({ onOpenRecipe }) {
     </section>
   );
 }
+

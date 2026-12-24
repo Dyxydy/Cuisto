@@ -1,4 +1,4 @@
-const corsHeaders = {
+﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -20,7 +20,7 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return jsonResponse({ error: 'Méthode non autorisée.' }, 405);
 
   const apiKey = Deno.env.get('GROQ_API_KEY');
-  if (!apiKey) return jsonResponse({ error: 'La clé Groq n’est pas configurée côté serveur.' }, 503);
+  if (!apiKey) return jsonResponse({ error: 'La clé Cuist\u0027o n’est pas configurée côté serveur.' }, 503);
 
   let payload: unknown;
   try { payload = await request.json(); } catch { return jsonResponse({ error: 'Le corps de la requête doit être un JSON valide.' }, 400); }
@@ -94,14 +94,14 @@ Deno.serve(async (request) => {
     if (!response.ok) {
       const providerError = await response.json().catch(() => null);
       const message = providerError?.error?.code === 'model_not_found'
-        ? `Le modèle Groq « ${model} » n’est pas disponible.`
-        : response.status === 429 ? 'La limite de requêtes est atteinte. Réessaie dans un instant.' : 'Le service IA n’a pas pu générer les recettes.';
+        ? `Le modèle Cuist\u0027o « ${model} » n’est pas disponible.`
+        : response.status === 429 ? 'La limite de requêtes est atteinte. Réessaie dans un instant.' : 'Le service Cuist\u0027o n’a pas pu générer les recettes.';
       return jsonResponse({ error: message }, response.status === 429 ? 429 : 502);
     }
 
     const result = await response.json();
     const content = result.choices?.[0]?.message?.content;
-    if (typeof content !== 'string') return jsonResponse({ error: 'La réponse IA est invalide.' }, 502);
+    if (typeof content !== 'string') return jsonResponse({ error: 'La réponse Cuist\u0027o est invalide.' }, 502);
     const firstBrace = content.indexOf('{');
     const lastBrace = content.lastIndexOf('}');
     if (firstBrace < 0 || lastBrace <= firstBrace) return jsonResponse({ error: 'La génération n’a pas renvoyé un format valide.' }, 502);
@@ -145,3 +145,4 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'La génération des recettes est momentanément indisponible.' }, 502);
   }
 });
+

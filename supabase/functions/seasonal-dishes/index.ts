@@ -1,4 +1,4 @@
-const corsHeaders = {
+﻿const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -66,7 +66,7 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return jsonResponse({ error: 'Méthode non autorisée.' }, 405);
 
   const apiKey = Deno.env.get('GROQ_API_KEY');
-  if (!apiKey) return jsonResponse({ error: 'La clé Groq n’est pas configurée côté serveur.' }, 503);
+  if (!apiKey) return jsonResponse({ error: 'La clé Cuist\u0027o n’est pas configurée côté serveur.' }, 503);
 
   let payload: unknown;
   try {
@@ -125,10 +125,10 @@ Deno.serve(async (request) => {
         const providerError = await groqResponse.json().catch(() => null);
         const providerCode = providerError?.error?.code;
         const message = providerCode === 'model_not_found'
-          ? `Le modèle Groq « ${model} » n’est pas disponible. Modifie le secret GROQ_MODEL dans Supabase.`
+          ? `Le modèle Cuist\u0027o « ${model} » n’est pas disponible. Vérifie la configuration du modèle dans Supabase.`
           : groqResponse.status === 429
-            ? 'La limite de requêtes Groq est atteinte. Réessaie dans un instant.'
-            : 'Groq n’a pas pu générer les plats.';
+            ? 'La limite de requêtes Cuist\u0027o est atteinte. Réessaie dans un instant.'
+            : 'Cuist\u0027o n’a pas pu générer les plats.';
         return jsonResponse({ error: message }, groqResponse.status === 429 ? 429 : 502);
       }
 
@@ -163,3 +163,4 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: 'Les plats de saison sont momentanément indisponibles.' }, 502);
   }
 });
+
