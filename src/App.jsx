@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import Logo from './components/Logo';
 import AuthButtons from './components/AuthButtons';
@@ -12,6 +12,8 @@ function App() {
   return (
     <div className="app-shell d-flex flex-column min-vh-100">
       <section className="hero-section flex-grow-1 d-flex align-items-center justify-content-center py-5 px-3 px-md-5">
+        <div className="christmas-snow" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <span key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${-(index % 9)}s`, animationDuration: `${7 + (index % 6)}s`, opacity: 0.35 + (index % 5) * 0.12 }} />)}</div>
+        <div className="christmas-greeting" aria-label="Joyeux Noël">Joyeux Noël <span aria-hidden="true">✦</span></div>
         <div className="container-fluid container-lg">
           <div className="row g-0 align-items-center flex-lg-row-reverse">
             <ImageCarousel />
@@ -24,7 +26,7 @@ function App() {
                       <ThemeToggle />
                       <span className="version-badge d-inline-flex align-items-center gap-2 px-3 py-1 rounded-full">
                         <span className="version-dot" aria-hidden="true" />
-                        V0.1 lancée
+                        V1 lancée
                       </span>
                     </div>
                   </div>
@@ -67,3 +69,5 @@ function App() {
 }
 
 export default App;
+
+

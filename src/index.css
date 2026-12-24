@@ -1918,3 +1918,11 @@ button.carousel-arrow:hover { transform: translateY(-50%) !important; }
 @media (max-width: 575.98px) { .cuisty-dialogue { width: min(17rem,calc(100vw - 2rem)); } }
 @media (prefers-reduced-motion: reduce) { .cuisty-character, .cuisty-eyes, .cuisty-legs i, .cuisty-dialogue { animation: none; transition: none; } }
 
+
+/* Seasonal landing greeting */
+.christmas-snow { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; }
+.christmas-snow span { position: absolute; top: -1rem; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 0 8px rgba(255,255,255,.65); animation: christmas-fall linear infinite; }
+.christmas-greeting { position: absolute; z-index: 4; top: 1.1rem; left: 50%; transform: translateX(-50%); padding: .48rem .9rem; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(24,35,29,.72); color: #fff8e8; font-family: var(--font-serif); font-size: .88rem; letter-spacing: .04em; box-shadow: 0 6px 24px rgba(0,0,0,.16); backdrop-filter: blur(8px); pointer-events: none; white-space: nowrap; }
+.christmas-greeting span { color: #e8c879; font-size: .72em; }
+@keyframes christmas-fall { from { transform: translate3d(0,-1rem,0); } to { transform: translate3d(2rem,105vh,0); } }
+@media (prefers-reduced-motion: reduce) { .christmas-snow { display: none; } }
